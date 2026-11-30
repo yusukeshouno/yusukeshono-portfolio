@@ -80,6 +80,11 @@ section{padding:72px 0}
 .card h3{font-size:22px;line-height:1.4;margin:2px 0 4px}
 .card .theme{display:inline-block;font-size:12px;font-weight:700;padding:2px 12px;border-radius:999px;color:#fff;margin-bottom:4px}
 .card p{font-size:14.5px;color:#3b4958;line-height:1.75}
+.item{display:flex;flex-direction:column;gap:10px}
+.item .card{flex:1}
+.dl{align-self:flex-start;font-size:14px;font-weight:700;color:var(--red-d);text-decoration:none;padding:4px 2px}
+.dl:hover{text-decoration:underline}
+.top .btns{margin-top:22px}
 .card .go{margin-top:12px;font-size:13px;font-weight:700;color:var(--red-d)}
 
 /* journey */
@@ -122,7 +127,8 @@ footer a{color:#ff9d8c}
 <body>
 
 <header class="top"><div class="wrap"><h1><small>ニュートリノの</small>えほん　全10巻</h1>
-<p class="lead">5歳の息子のために作った、ニュートリノの絵本です。<br>太陽で生まれたニュートリノが、手のひらや地球を通り抜けていく様子を、全10巻で描いています。</p></div></header>
+<p class="lead">5歳の息子のために作った、ニュートリノの絵本です。<br>太陽で生まれたニュートリノが、手のひらや地球を通り抜けていく様子を、全10巻で描いています。</p>
+<div class="btns"><a class="btn primary" href="pdf/neutrino-all.pdf" download>全10巻をPDFでダウンロード（10MB）</a></div></div></header>
 
 <section id="volumes">
   <div class="wrap">
@@ -163,12 +169,14 @@ const src=n=>`img/p${pad(n)}.webp`;
 // grid
 const grid=document.getElementById("grid");
 V.forEach(v=>{
+  const it=document.createElement("div");it.className="item";
   const b=document.createElement("button");
   b.className="card";b.dataset.open=v.n;
   b.innerHTML=`<img src="${src(v.s)}" alt="第${v.n}巻 ${v.t} の表紙" loading="lazy">
   <div class="body"><div class="no">VOL.${String(v.n).padStart(2,"0")}</div>
   <h3>${v.t}</h3></div>`;
-  grid.appendChild(b);
+  const a=document.createElement("a");a.className="dl";a.href=`pdf/neutrino-vol${String(v.n).padStart(2,"0")}.pdf`;a.download="";a.textContent=`第${v.n}巻をPDFでダウンロード`;
+  it.append(b,a);grid.appendChild(it);
 });
 
 // reader (UIなし：タップ/スワイプ/矢印キーでページ送り。上下スワイプ・Escで閉じる)
