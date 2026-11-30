@@ -1,25 +1,46 @@
-"""Regenerate read-aloud audio for public/neutrino from text.py.
+"""Regenerate read-aloud audio for public/neutrino from text.py with OpenAI gpt-4o-mini-tts.
 
-    pip install pyopenjtalk numpy   (ffmpeg required)
-    python scripts/neutrino-audio/generate.py            # all pages
-    python scripts/neutrino-audio/generate.py 127 128    # specific pages
+    OPENAI_API_KEY=sk-... python scripts/neutrino-audio/generate.py            # all pages
+    OPENAI_API_KEY=sk-... python scripts/neutrino-audio/generate.py 127 128    # specific pages
 
-After adding/removing pages, update the AUD list in public/neutrino/index.html.
+Requires ffmpeg. After adding/removing pages, update the AUD list in public/neutrino/index.html.
 """
-import os, runpy, subprocess, sys, tempfile, wave
-import numpy as np, pyopenjtalk
+import json, os, runpy, subprocess, sys, tempfile, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+
+MODEL = "gpt-4o-mini-tts"
+VOICE = "coral"
+INSTRUCTIONS = ("日本語の絵本を、5歳の子どもに読み聞かせるように話してください。"
+                "やさしく、あたたかく、ゆっくり。自然な日本語のイントネーションで。")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "public", "neutrino", "audio")
 T = runpy.run_path(os.path.join(HERE, "text.py"))["T"]
-pages = [int(a) for a in sys.argv[1:]] or sorted(T)
-for n in pages:
-    x, sr = pyopenjtalk.tts(T[n], speed=0.88)
-    x = np.concatenate([np.zeros(int(sr * .15)), x, np.zeros(int(sr * .2))])
-    x = np.clip(x / max(1, np.abs(x).max()) * .9 * 32767, -32768, 32767).astype(np.int16)
-    with tempfile.NamedTemporaryFile(suffix=".wav") as f:
-        with wave.open(f.name, "wb") as w:
-            w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes(x.tobytes())
-        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", f.name, "-ar", "24000", "-ac", "1",
-                        "-c:a", "libmp3lame", "-b:a", "48k", os.path.join(OUT, f"p{n:03d}.mp3")], check=True)
-    print(n, pyopenjtalk.g2p(T[n], kana=True))
+KEY = os.environ.get("OPENAI_API_KEY", "")
+
+
+def gen(n):
+    body = json.dumps({"model": MODEL, "voice": VOICE, "input": T[n],
+                       "instructions": INSTRUCTIONS, "response_format": "mp3"}).encode()
+    req = urllib.request.Request("https://api.openai.com/v1/audio/speech", data=body, headers={
+        "Authorization": f"Bearer {KEY}", "Content-Type": "application/json"})
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                audio = r.read()
+            break
+        except Exception as e:
+            if attempt == 3:
+                raise
+    with tempfile.NamedTemporaryFile(suffix=".mp3") as f:
+        f.write(audio); f.flush()
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", f.name, "-ac", "1", "-ar", "24000",
+                        "-c:a", "libmp3lame", "-b:a", "64k", os.path.join(OUT, f"p{n:03d}.mp3")], check=True)
+    return n
+
+
+if __name__ == "__main__":
+    pages = [int(a) for a in sys.argv[1:]] or sorted(T)
+    with ThreadPoolExecutor(4) as ex:
+        for n in ex.map(gen, pages):
+            print(n, T[n], flush=True)
