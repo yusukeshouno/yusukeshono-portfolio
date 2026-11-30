@@ -111,6 +111,11 @@ footer a{color:#ff9d8c}
 .fsbtn svg{width:22px;height:22px}
 .fsbtn .ex{display:none}.reader.fs .fsbtn .en{display:none}.reader.fs .fsbtn .ex{display:block}
 .nofs .fsbtn,.nofs .dl.fs{display:none}
+.rdbtn{position:absolute;top:max(12px,env(safe-area-inset-top));right:calc(max(12px,env(safe-area-inset-right)) + 54px);z-index:5;width:44px;height:44px;border-radius:50%;border:0;background:rgba(27,42,56,.55);color:#fff;display:grid;place-items:center;cursor:pointer;opacity:.75;transition:opacity .2s,background .2s}
+.rdbtn:hover,.rdbtn:focus-visible{opacity:1}
+.rdbtn svg{width:22px;height:22px}
+.rdbtn .on{display:none}.reader.rd .rdbtn{background:var(--red-d);opacity:1}.reader.rd .rdbtn .on{display:block}.reader.rd .rdbtn .off{display:none}
+.nofs .rdbtn{right:max(12px,env(safe-area-inset-right))}
 .book{position:absolute;left:50%;top:50%;width:min(100vw,100vh);height:min(100vw,100vh);width:min(100vw,100dvh);height:min(100vw,100dvh);transform:translate(-50%,-50%)}
 .book img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;-webkit-user-drag:none}
 
@@ -147,6 +152,7 @@ footer a{color:#ff9d8c}
 </footer>
 
 <div class="reader" id="reader" aria-label="絵本リーダー">
+  <button class="rdbtn" id="rdbtn" type="button" aria-label="読み聞かせ" aria-pressed="false"><svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg><svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>
   <button class="fsbtn" id="fsbtn" type="button" aria-label="フルスクリーン"><svg class="en" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><svg class="ex" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
   <div class="book" id="book">
     <img id="pgBase" alt="" draggable="false">
@@ -184,7 +190,8 @@ V.forEach(v=>{
   <h3>${v.t}</h3></div>`;
   const a=document.createElement("a");a.className="dl";a.href=`pdf/neutrino-vol${String(v.n).padStart(2,"0")}.pdf`;a.download="";a.textContent="PDFをダウンロード";
   const f=document.createElement("button");f.type="button";f.className="dl fs";f.dataset.fs=v.n;f.textContent="フルスクリーンで読む";
-  const acts=document.createElement("div");acts.className="acts";acts.append(f,a);
+  const r=document.createElement("button");r.type="button";r.className="dl";r.dataset.read=v.n;r.textContent="読み聞かせ";
+  const acts=document.createElement("div");acts.className="acts";acts.append(r,f,a);
   it.append(b,acts);grid.appendChild(it);
 });
 
@@ -269,7 +276,23 @@ function dwell(n){
   const v=V.slice().reverse().find(v=>v.s<=n);
   if(n===v.s)return 3000;if(n===v.s+1)return 2500;if(n===v.e)return 2200;if(n===v.e-1)return 13000;return 4500;
 }
-function schedule(){clearTimeout(timer);if(!R.classList.contains("on")||cur>=TOTAL)return;timer=setTimeout(()=>{if(!document.hidden)turn(1);else schedule()},dwell(cur))}
+// 読み聞かせ（audio/pNNN.mp3）
+const AUD=new Set([1,3,4,5,6,7,9,10,11,13,14,15,19,21,22,23,24,25,26,27,28,29,30,31,32,33,34,37,39,40,41,42,43,44,45,46,47,48,49,50,51,52,55,57,58,59,60,61,62,63,64,65,66,67,68,69,70,73,75,76,77,78,79,80,81,82,83,84,85,86,87,88,91,93,94,95,96,97,98,99,100,101,102,103,104,105,106,109,111,112,113,114,115,116,117,118,119,120,121,122,123,124,127,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,147,149,150,151,152,153,154,155,156,157,158,161,163,164,165,166,167,168,169,170,171,172,173,174]);
+const voice=new Audio();voice.preload="auto";
+let reading=false,voiceDone=true,voiceT=null;
+function schedule(){clearTimeout(timer);if(!R.classList.contains("on")||cur>=TOTAL)return;
+  if(reading&&AUD.has(cur)){if(!voiceDone)return;timer=setTimeout(()=>{if(!document.hidden)turn(1);else schedule()},1500);return}
+  timer=setTimeout(()=>{if(!document.hidden)turn(1);else schedule()},reading?Math.min(dwell(cur),4000):dwell(cur))}
+function voiceStop(){clearTimeout(voiceT);voice.pause();voiceDone=true}
+function voicePlay(now){
+  voiceStop();if(!reading||!AUD.has(cur))return;
+  const n=cur;voiceDone=false;voice.src=`audio/p${String(n).padStart(3,"0")}.mp3`;
+  const go=()=>{if(n!==cur||!reading)return;const r=voice.play();if(r&&r.catch)r.catch(()=>{voiceDone=true;schedule()})};
+  if(now)go();else voiceT=setTimeout(go,SCENES[n]?600:250);
+}
+voice.addEventListener("ended",()=>{voiceDone=true;schedule()});
+voice.addEventListener("error",()=>{voiceDone=true;schedule()});
+function setReading(on){reading=on;R.classList.toggle("rd",on);document.getElementById("rdbtn").setAttribute("aria-pressed",on);if(on)voicePlay(true);else{voiceStop();}schedule()}
 
 function genScene(n,keepMap){
   const g=GEN[n],L=g.L,pad=String(n).padStart(3,"0"),els={};
@@ -327,7 +350,7 @@ function render(){
   else if(typeof GEN!=="undefined"&&GEN[n]){base.style.visibility="hidden";sceneEl.style.display="block";genScene(n,keepMap)}
   else{base.style.visibility="visible";genEls={}}
   renderedN=n;
-  preload();hashNow();schedule();
+  preload();hashNow();voicePlay();schedule();
 }
 function turn(d){const p=cur+d;if(p<1||p>TOTAL)return;cur=p;render()}
 function openVol(n,p){
@@ -336,7 +359,7 @@ function openVol(n,p){
   if(location.hash!==`#v${n}p${p||1}`){try{location.hash=`v${n}p${p||1}`}catch(e){}}
 }
 function close(){
-  fsExit();clearTimeout(timer);renderedN=0;genEls={};stopScene();R.classList.remove("on");document.body.style.overflow="";
+  fsExit();reading=false;voiceStop();R.classList.remove("rd");clearTimeout(timer);renderedN=0;genEls={};stopScene();R.classList.remove("on");document.body.style.overflow="";
   try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
 }
 // フルスクリーン
@@ -349,8 +372,13 @@ function fsSync(){R.classList.toggle("fs",!!fsEl());document.getElementById("fsb
 document.addEventListener("fullscreenchange",fsSync);document.addEventListener("webkitfullscreenchange",fsSync);
 const fsb=document.getElementById("fsbtn");
 ["pointerdown","pointerup"].forEach(t=>fsb.addEventListener(t,e=>e.stopPropagation()));
+const rdb=document.getElementById("rdbtn");
+["pointerdown","pointerup"].forEach(t=>rdb.addEventListener(t,e=>e.stopPropagation()));
+rdb.addEventListener("click",e=>{e.stopPropagation();setReading(!reading);rdb.blur()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&reading&&!voice.paused){voice.pause()}else if(!document.hidden&&reading&&!voiceDone&&voice.paused&&voice.src){voice.play().catch(()=>{})}});
 fsb.addEventListener("click",e=>{e.stopPropagation();fsEl()?fsExit():fsEnter();fsb.blur()});
 document.addEventListener("click",e=>{
+  const rd=e.target.closest("[data-read]");if(rd){reading=true;R.classList.add("rd");document.getElementById("rdbtn").setAttribute("aria-pressed",true);openVol(+rd.dataset.read);voice.play().catch(()=>{});return}
   const f=e.target.closest("[data-fs]");if(f){openVol(+f.dataset.fs);fsEnter();return}
   const t=e.target.closest("[data-open]");if(t)openVol(+t.dataset.open)});
 window.addEventListener("hashchange",()=>{if(!/^#v\d+p\d+$/.test(location.hash)&&R.classList.contains("on"))close()});
@@ -358,6 +386,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)schedule()
 document.addEventListener("keydown",e=>{
   if(!R.classList.contains("on"))return;
   if(e.key==="Escape")close();
+  else if(e.key==="r"||e.key==="R")setReading(!reading);
   else if(e.key==="f"||e.key==="F"){if(fsOK)fsEl()?fsExit():fsEnter()}
   else if(e.key==="ArrowRight"||e.key===" "||e.key==="PageDown")turn(1);
   else if(e.key==="ArrowLeft"||e.key==="PageUp")turn(-1);
