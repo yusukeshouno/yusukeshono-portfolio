@@ -5,6 +5,9 @@ export default function (eleventyConfig) {
   // Pass through Decap CMS admin (public/admin → _site/admin)
   eleventyConfig.addPassthroughCopy({ "public/admin": "admin" });
 
+  // Standalone picture book site (public/neutrino → _site/neutrino)
+  eleventyConfig.addPassthroughCopy({ "public/neutrino": "neutrino" });
+
   // Date formatting filter
   eleventyConfig.addFilter("dateFormat", (date) => {
     return new Date(date).toLocaleDateString("en-US", {
