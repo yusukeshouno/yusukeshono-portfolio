@@ -124,6 +124,15 @@ footer a{color:#ff9d8c}
 .scene .ly img{position:static;width:100%;height:100%;display:block}
 .scene .gl{position:absolute;background-repeat:no-repeat;will-change:transform,opacity}
 .scene .ov{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.endnav{position:absolute;left:0;right:0;top:60%;display:none;flex-direction:column;align-items:center;gap:14px;z-index:4;text-align:center;color:#fcfae8;font-family:var(--font)}
+.endnav.on{display:flex;animation:endIn .6s ease-out both}
+@keyframes endIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.endnav .nx{font-size:clamp(13px,1.6vmin,16px);opacity:.8;letter-spacing:.04em}
+.endnav .row{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.endnav button{font-family:inherit;font-weight:700;font-size:clamp(15px,2vmin,18px);padding:13px 26px;border-radius:999px;cursor:pointer;border:2px solid #fcfae8;transition:transform .15s}
+.endnav button:hover{transform:translateY(-2px)}
+.endnav .go{background:var(--red-d);border-color:var(--red-d);color:#fff}
+.endnav .top{background:transparent;color:#fcfae8}
 .book .txt{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .book .txt text{font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif;text-spacing-trim:space-all}
 .scene .cap{position:absolute;left:7.14%;top:71.2%;margin:0;font:700 4.6cqw/1.1 "Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif;color:#1B2A38;white-space:nowrap;letter-spacing:.01em}
@@ -160,6 +169,7 @@ footer a{color:#ff9d8c}
     <img id="pgBase" alt="" draggable="false">
     <div class="scene" id="scene"></div>
     <svg class="txt" id="txt" viewBox="0 0 1080 1080" aria-live="polite"></svg>
+    <div class="endnav" id="endnav"><div class="nx" id="endnx"></div><div class="row"><button type="button" class="go" id="endgo"></button><button type="button" class="top" id="endtop">トップに戻る</button></div></div>
   </div>
 </div>
 
@@ -297,7 +307,7 @@ function dwell(n){
 const AUD=new Set([1,3,4,5,6,7,9,10,11,13,14,15,19,21,22,23,24,25,26,27,28,29,30,31,32,33,34,37,39,40,41,42,43,44,45,46,47,48,49,50,51,52,55,57,58,59,60,61,62,63,64,65,66,67,68,69,70,73,75,76,77,78,79,80,81,82,83,84,85,86,87,88,91,93,94,95,96,97,98,99,100,101,102,103,104,105,106,109,111,112,113,114,115,116,117,118,119,120,121,122,123,124,127,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,147,149,150,151,152,153,154,155,156,157,158,161,163,164,165,166,167,168,169,170,171,172,173,174]);
 const voice=new Audio();voice.preload="auto";
 let reading=false,voiceDone=true,voiceT=null;
-function schedule(){clearTimeout(timer);if(!R.classList.contains("on")||cur>=TOTAL)return;
+function schedule(){clearTimeout(timer);if(!R.classList.contains("on")||cur>=TOTAL||atVolEnd())return;
   if(reading&&AUD.has(cur)){if(!voiceDone)return;timer=setTimeout(()=>{if(!document.hidden)turn(1);else schedule()},1500);return}
   timer=setTimeout(()=>{if(!document.hidden)turn(1);else schedule()},reading?Math.min(dwell(cur),4000):dwell(cur))}
 function voiceStop(){clearTimeout(voiceT);voice.pause();voiceDone=true}
@@ -369,8 +379,22 @@ function render(){
   else{base.style.visibility="visible";genEls={}}
   drawText(n);
   renderedN=n;
-  preload();hashNow();voicePlay();schedule();
+  preload();hashNow();voicePlay();schedule();showEnd();
 }
+// 巻の終わり：次の巻へ／トップに戻る
+const volOf=n=>V.slice().reverse().find(v=>v.s<=n);
+const atVolEnd=()=>cur===volOf(cur).e;
+const endNav=document.getElementById("endnav");
+function showEnd(){
+  if(!atVolEnd()){endNav.classList.remove("on");return}
+  const v=volOf(cur),nv=V[v.n];
+  document.getElementById("endnx").textContent=nv?`つぎは ${nv.n}巻「${nv.t}」`:"ぜんぶ よみおわったね";
+  document.getElementById("endgo").textContent=nv?"次の巻へ →":"1巻から読む";
+  endNav.classList.add("on");
+}
+["pointerdown","pointerup"].forEach(t=>endNav.addEventListener(t,e=>e.stopPropagation()));
+document.getElementById("endgo").addEventListener("click",e=>{e.stopPropagation();const v=volOf(cur);openVol(V[v.n]?v.n+1:1)});
+document.getElementById("endtop").addEventListener("click",e=>{e.stopPropagation();close();window.scrollTo({top:0})});
 function turn(d){const p=cur+d;if(p<1||p>TOTAL)return;cur=p;render()}
 function openVol(n,p){
   ANIM_ASSETS.forEach(k=>{const i=new Image();i.src=`anim/${k}.webp`});
@@ -378,7 +402,7 @@ function openVol(n,p){
   if(location.hash!==`#v${n}p${p||1}`){try{location.hash=`v${n}p${p||1}`}catch(e){}}
 }
 function close(){
-  fsExit();reading=false;voiceStop();R.classList.remove("rd");clearTimeout(timer);renderedN=0;genEls={};stopScene();R.classList.remove("on");document.body.style.overflow="";
+  endNav.classList.remove("on");fsExit();reading=false;voiceStop();R.classList.remove("rd");clearTimeout(timer);renderedN=0;genEls={};stopScene();R.classList.remove("on");document.body.style.overflow="";
   try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
 }
 // フルスクリーン
