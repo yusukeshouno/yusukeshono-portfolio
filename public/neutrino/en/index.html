@@ -384,6 +384,7 @@ function genScene(n,keepMap){
   items.forEach((i,j)=>{
     const k=L[i][0],el=els[i],d=350+j*step,small=L[i][3]*L[i][4]<1600,meta=L[i][7]||{};
     if(meta.m==="none"||meta.o===0)return;
+    if(meta.m==="spread"){const[ax,ay]=meta.at||[50,0];an(el,[{clipPath:`circle(0% at ${ax}% ${ay}%)`,opacity:.4},{clipPath:`circle(150% at ${ax}% ${ay}%)`,opacity:1}],{delay:d+300,duration:2000,easing:"cubic-bezier(.3,0,.3,1)"});return}
     if(meta.m==="glow"){an(el,[{opacity:0,filter:"brightness(2.2) blur(3px)"},{opacity:1,filter:"brightness(1) blur(0)"}],{delay:350+1650,duration:1100,easing:"ease-out"});return}
     if(meta.m==="flow"){const[dx,dy]=meta.d||[1,0],st=`inset(${dy<0?100:0}% ${dx>0?100:0}% ${dy>0?100:0}% ${dx<0?100:0}%)`;
       an(el,[{clipPath:st},{clipPath:"inset(0 0 0 0)"}],{delay:d+250,duration:1600,easing:"cubic-bezier(.45,0,.25,1)"});return}
