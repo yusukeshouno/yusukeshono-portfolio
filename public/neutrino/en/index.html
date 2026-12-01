@@ -186,9 +186,9 @@ footer a{color:#ff9d8c}
   </div>
 </div>
 
-<script>const ASSET_V="19d8eea780";</script>
-<script src="anim/gen.js?v=19d8eea780"></script>
-<script src="anim/en.js?v=19d8eea780"></script>
+<script>const ASSET_V="70e9339ce5";</script>
+<script src="anim/gen.js?v=70e9339ce5"></script>
+<script src="anim/en.js?v=70e9339ce5"></script>
 <script>
 const TOTAL=176;
 // 言語：英語版（/neutrino/en/）は <html lang="en"> と anim/en.js（TXT・EN）を読み込む
@@ -385,6 +385,17 @@ function genScene(n,keepMap){
   items.forEach((i,j)=>{
     const k=L[i][0],el=els[i],d=350+j*step,small=L[i][3]*L[i][4]<1600,meta=L[i][7]||{};
     if(meta.m==="none"||meta.o===0)return;
+    if(meta.m==="lap"||meta.m==="hit"){const[w,h,x,y]=[L[i][3],L[i][4],L[i][5],L[i][6]],fx=x+w/2,fy=y+h/2,T=meta.t,k=meta.k,[rvx,rvy]=meta.rv,
+        tf=(px,py,s=1)=>`translate(${(px-fx)/w*100}%,${(py-fy)/h*100}%) scale(${s})`,kf=[];
+      if(meta.m==="lap"){const[cx,cy]=meta.c,[rx,ry]=meta.r2,[sx0,sy0]=meta.from,a0=Math.atan2((sy0-cy)/ry,(sx0-cx)/rx);let a1=Math.atan2((fy-cy)/ry,(fx-cx)/rx);while(a1<=a0+.3)a1+=2*Math.PI;
+        for(let q=0;q<=30;q++){const u=q/30,e=.75*u+.25*u*u*(3-2*u),t=a0+(a1-a0)*e;kf.push({offset:k*u,transform:tf(cx+rx*Math.cos(t),cy+ry*Math.sin(t))})}}
+      else{const[sx0,sy0]=meta.from,[vx,vy]=meta.via;kf.push({offset:0,transform:tf(sx0,sy0),easing:"ease-in-out"},{offset:k*.62,transform:tf(vx,vy),easing:"cubic-bezier(.7,0,1,1)"},{offset:k,transform:tf(fx,fy)})}
+      kf[kf.length-1].transform=tf(fx,fy,1.35);kf.push({offset:k+.05,transform:tf(fx+rvx,fy+rvy,.95)},{offset:1,transform:tf(fx,fy)});
+      an(el,kf,{delay:300,duration:T});
+      if(meta.ring){const[mx,my]=meta.ring,R=document.createElement("div");
+        R.style.cssText=`position:absolute;left:${pc(mx-40)};top:${pc(my-40)};width:${pc(80)};height:${pc(80)};border-radius:50%;border:.3cqw solid #fcfae8;background:radial-gradient(circle,rgba(252,250,232,.85),rgba(252,250,232,0) 55%);pointer-events:none;opacity:0;z-index:60`;
+        sceneEl.appendChild(R);an(R,[{opacity:1,transform:"scale(.08)"},{opacity:.7,transform:"scale(.7)",offset:.35},{opacity:0,transform:"scale(1.5)"}],{delay:300+T*k,duration:900,easing:"cubic-bezier(.2,.7,.3,1)"})}
+      return}
     if(meta.m==="orbit"){const[w,h,x,y]=[L[i][3],L[i][4],L[i][5],L[i][6]],fx=x+w/2,fy=y+h/2,[cx,cy]=meta.c,[rx,ry]=meta.r,t1=Math.atan2((fy-cy)/ry,(fx-cx)/rx),t0=t1-Math.PI*1.7,kf=[];
       for(let q=0;q<=36;q++){const t=t0+(t1-t0)*q/36,px=cx+rx*Math.cos(t),py=cy+ry*Math.sin(t);kf.push({transform:`translate(${(px-fx)/w*100}%,${(py-fy)/h*100}%)`,opacity:q<4?q/4:1})}
       an(el,kf,{delay:d,duration:2600,easing:"cubic-bezier(.3,.1,.3,1)"});return}
