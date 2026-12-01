@@ -41,8 +41,6 @@ R = [
     ('<a class="btn ghost lang" href="en/" hreflang="en" lang="en">English</a>', '<a class="btn ghost lang" href="./" hreflang="ja" lang="ja">日本語</a>'),
     ('<div class="wrap">ニュートリノのえほん　全10巻</div>', f'<div class="wrap">{e(S["title"])}</div>'),
     ('aria-label="絵本リーダー"', 'aria-label="Picture book reader"'),
-    ('aria-label="前のページ"', 'aria-label="Previous page"'),
-    ('aria-label="次のページ"', 'aria-label="Next page"'),
     ('aria-label="トップに戻る" title="トップに戻る"', 'aria-label="Back to top" title="Back to top"'),
     ('aria-label="読み聞かせ"', 'aria-label="Read aloud"'),
     ('aria-label="フルスクリーン"', 'aria-label="Full screen"'),
