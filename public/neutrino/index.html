@@ -113,6 +113,9 @@ footer a{color:#ff9d8c}
 .fsbtn svg{width:22px;height:22px}
 .fsbtn .ex{display:none}.reader.fs .fsbtn .en{display:none}.reader.fs .fsbtn .ex{display:block}
 .nofs .fsbtn,.nofs .dl.fs{display:none}
+.homebtn{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));z-index:5;width:44px;height:44px;border-radius:50%;border:0;background:rgba(27,42,56,.55);color:#fff;display:grid;place-items:center;cursor:pointer;opacity:.75;transition:opacity .2s}
+.homebtn:hover,.homebtn:focus-visible{opacity:1}
+.homebtn svg{width:22px;height:22px}
 .rdbtn{position:absolute;top:max(12px,env(safe-area-inset-top));right:calc(max(12px,env(safe-area-inset-right)) + 54px);z-index:5;width:44px;height:44px;border-radius:50%;border:0;background:rgba(27,42,56,.55);color:#fff;display:grid;place-items:center;cursor:pointer;opacity:.75;transition:opacity .2s,background .2s}
 .rdbtn:hover,.rdbtn:focus-visible{opacity:1}
 .rdbtn svg{width:22px;height:22px}
@@ -165,6 +168,7 @@ footer a{color:#ff9d8c}
 </footer>
 
 <div class="reader" id="reader" aria-label="絵本リーダー">
+  <button class="homebtn" id="homebtn" type="button" aria-label="トップに戻る" title="トップに戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg></button>
   <button class="rdbtn" id="rdbtn" type="button" aria-label="読み聞かせ" aria-pressed="false"><svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg><svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>
   <button class="fsbtn" id="fsbtn" type="button" aria-label="フルスクリーン"><svg class="en" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><svg class="ex" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
   <div class="book" id="book">
@@ -427,6 +431,9 @@ function fsSync(){R.classList.toggle("fs",!!fsEl());document.getElementById("fsb
 document.addEventListener("fullscreenchange",fsSync);document.addEventListener("webkitfullscreenchange",fsSync);
 const fsb=document.getElementById("fsbtn");
 ["pointerdown","pointerup"].forEach(t=>fsb.addEventListener(t,e=>e.stopPropagation()));
+const hb=document.getElementById("homebtn");
+["pointerdown","pointerup"].forEach(t=>hb.addEventListener(t,e=>e.stopPropagation()));
+hb.addEventListener("click",e=>{e.stopPropagation();close();window.scrollTo({top:0})});
 const rdb=document.getElementById("rdbtn");
 ["pointerdown","pointerup"].forEach(t=>rdb.addEventListener(t,e=>e.stopPropagation()));
 rdb.addEventListener("click",e=>{e.stopPropagation();setReading(!reading);rdb.blur()});
