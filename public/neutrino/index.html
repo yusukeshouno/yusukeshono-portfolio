@@ -465,7 +465,7 @@ R.addEventListener("pointercancel",()=>{dragging=false;schedule()});
 R.addEventListener("pointerup",e=>{
   if(!dragging)return;dragging=false;
   const dx=e.clientX-sx,dy=e.clientY-sy,before=cur;
-  if(Math.hypot(dx,dy)<10){if(performance.now()-t0<350)turn(e.clientX<innerWidth*0.25?-1:1)}
+  if(Math.hypot(dx,dy)<10){if(performance.now()-t0<350)turn(1)}
   else if(Math.abs(dy)>Math.abs(dx)*1.5){if(Math.abs(dy)>90){close();return}}
   else if(Math.abs(dx)>40)turn(dx<0?1:-1);
   if(cur===before)schedule();
