@@ -399,6 +399,8 @@ function stopScene(keep){
   Array.from(sceneEl.children).forEach(c=>{if(!keep.includes(c))c.remove()});
   if(!keep.length)sceneEl.style.display="none";
 }
+// 各ページの背景色（img/pNNN.webp の左上の色）。ページを開いた瞬間に設定して、明るい色が一瞬見えるのを防ぐ
+const BG="fef6e1192c38fef6dffef6e1fef6dffef6e1fef6dffef6e1fef6dffef6dffef6dffef6dffef6dffef6dffef6dffef6e1fef6df192c38fef6df192c38192c38192c38192c38192c38fef6dffef6dffef6dffef6dffef6dffef6dffef6dffef6df192c38192c38fef6df192c38192c38192c38fef6dffef6e1fef6e1192c38192c38192c38192c38192c38192c38192c38192c38192c38192c38192c38fef6df192c38192c38192c38192c38192c38192c38192c38192c38192c38192c38192c38192c38192c38192c38192c38192c38192c38fef6df192c38fef6e1192c38fef6e1fef6e1fef6dffef6dffef6e1fef6dffef6dffef6e1fef6dffef6e1fef6dffef6dffef6e1fef6e1fef6df192c38fef6df192c38fef6e1fef6dffef6dffef6dffef6dffef6dffef6dffef6dffef6dffef6dffef6e1fef6dffef6dffef6dffef6df192c38fef6e1192c38fef6dffef6dffef6dffef6dffef6dffef6dffef6e1fef6dffef6e1fef6dffef6e1fef6dffef6dffef6dffef6df192c38fef6e1192c38fef6dffef6dffef6dffef6dffef6e1fef6dffef6dffef6dffef6dffef6dffef6e1fef6dffef6dffef6dffef6dffef6dffef6df192c38fef6df192c38fef6e1fef6dffef6e1fef6e1fef6e1fef6e1fef6e1fef6e1fef6dffef6dffef6df192c38fef6df192c38fef6dffef6dffef6dffef6dffef6dffef6dffef6dffef6dffef6df192c38192c38192c38fef6e1192c38".match(/.{6}/g).map(h=>"#"+h);
 const colorCache={};
 function edgeColor(n,cb){
   if(colorCache[n]){cb(colorCache[n]);return}
@@ -413,8 +415,8 @@ function render(){
   if(fwd&&typeof GEN!=="undefined"&&GEN[n]&&GEN[n-1])GEN[n].L.forEach((l,i)=>{if(l[8]!=null&&genEls[l[8]])keepMap[i]=genEls[l[8]]});
   heldHand=(fwd&&SCENES[n]&&n>=12&&n<=15)?sceneEl.querySelector("#L_hand"):null;
   stopScene(Object.values(keepMap));
-  base.src=bsrc(n);
-  edgeColor(n,c=>{if(n===cur)R.style.backgroundColor=c});
+  if(!base.src.endsWith(bsrc(n))){base.style.opacity=0;base.onload=()=>{if(n===cur)base.style.opacity=1};base.src=bsrc(n);if(base.complete)base.style.opacity=1}
+  R.style.backgroundColor=BG[n-1];document.getElementById("book").style.backgroundColor=BG[n-1];
   if(SCENES[n]){base.style.visibility="hidden";sceneEl.style.display="block";SCENES[n]();genEls={}}
   else if(typeof GEN!=="undefined"&&GEN[n]){base.style.visibility="hidden";sceneEl.style.display="block";genScene(n,keepMap)}
   else{base.style.visibility="visible";genEls={}}
