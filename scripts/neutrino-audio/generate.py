@@ -13,6 +13,8 @@ the best-matching take of each page is kept.
 import difflib, json, os, re, runpy, shutil, subprocess, sys, tempfile, time, urllib.error, urllib.request, uuid
 from concurrent.futures import ThreadPoolExecutor
 import pyopenjtalk
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import accent
 
 MODEL, VOICE = "gpt-4o-mini-tts", "shimmer"
 INSTRUCTIONS = (
@@ -22,10 +24,11 @@ INSTRUCTIONS = (
     "文が「、」で終わっているときは、次に続く気持ちで、語尾を下げきらずに読みます。"
     "問いかけの文は、子どもに本当にたずねるように。"
     "「すうっ」は、粒がそっと通り抜ける様子を表す、やわらかい擬音です。"
-    "「ニュートリノ」は、最初の「ニュ」をはっきり発音してください。一語一語の子音をていねいに、聞き取りやすく。"
+    "「ニュートリノ」のアクセント：「ニュ」は低く、「ー」で高く上がり、「トリノ」で下がります（ニュー↑トリノ↓、東京式の中高型）。毎回同じアクセントで。"
+    "一語一語の子音をていねいに、聞き取りやすく。"
     "空行はページをめくる区切りです。空行ごとに、1.5秒ほどしっかり間をあけてください。")
 VOL_STARTS = [1, 19, 37, 55, 73, 91, 109, 127, 147, 161, 177]
-ATTEMPTS, GOOD = 4, 0.85
+ATTEMPTS, GOOD = 6, 0.85
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 EN = "--en" in sys.argv
@@ -156,17 +159,29 @@ def volume(v):
             except Exception as e:
                 log.append(f"  attempt {a + 1}: error {e}"); continue
             for n, r in res.items():
-                if r[1] and (n not in best or r[0] > best[n][0]):
+                if not r[1]:
+                    continue
+                acc = True
+                if not EN and "ニュートリノ" in P[n] and r[0] >= GOOD:
+                    try:
+                        m_ = accent.analyse(r[1])
+                        acc = bool(m_) and all(x["fall"] < -1.5 and x["rise"] > -1.5 for x in m_)
+                    except Exception:
+                        acc = False
+                r = (r[0], r[1], r[2], acc)
+                if n not in best or (r[3], r[0] >= GOOD, r[0]) > (best[n][3], best[n][0] >= GOOD, best[n][0]):
                     best[n] = r
             # very short pages (e.g. "Whoosh.") are judged leniently: spelling of a sound varies in transcripts
             worst = min((best.get(n, (0,))[0] + (0.3 if len(kana(P[n])) <= 8 else 0) for n in pages))
+            if not all(best.get(n, (0, 0, 0, False))[3] for n in pages):
+                worst = min(worst, 0)
             log.append(f"  attempt {a + 1}: worst page score {worst:.2f}")
             if worst >= GOOD:
                 break
         for n in pages:
             if n in best:
                 shutil.copy(best[n][1], os.path.join(OUT, f"p{n:03d}.mp3"))
-    lines = [f"vol {v}"] + log + [f"  p{n}\t{best[n][0]:.2f}\t{P[n]}\t→ {best[n][2]}" if n in best else f"  p{n}\tMISSING"
+    lines = [f"vol {v}"] + log + [f"  p{n}\t{best[n][0]:.2f}{'' if best[n][3] else ' ACCENT?'}\t{P[n]}\t→ {best[n][2]}" if n in best else f"  p{n}\tMISSING"
                                   for n in pages]
     return "\n".join(lines)
 
