@@ -88,8 +88,9 @@ section{padding:72px 0}
 .item:hover{transform:translateY(-4px)}
 .item .card{flex:1;background:none;border-radius:0;box-shadow:none}
 .item .card:hover{transform:none}
-.item .card .body{padding-bottom:12px}
-.acts{display:flex;gap:10px;padding:0 20px 20px}
+.cardrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px 16px 22px}
+.cardrow .vol{font-size:26px;font-weight:700;letter-spacing:.02em;color:var(--ink);cursor:pointer;line-height:1}
+.acts{display:flex;gap:8px}
 .dl{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(207,68,48,.35);background:transparent;color:var(--red-d);cursor:pointer;padding:0;transition:background .15s,color .15s,border-color .15s}
 .dl:hover,.dl:focus-visible{background:var(--red-d);border-color:var(--red-d);color:#fff}
 .dl svg{width:21px;height:21px}
@@ -119,6 +120,11 @@ footer a{color:#ff9d8c}
 .fsbtn svg{width:22px;height:22px}
 .fsbtn .ex{display:none}.reader.fs .fsbtn .en{display:none}.reader.fs .fsbtn .ex{display:block}
 .nofs .fsbtn,.nofs .dl.fs{display:none}
+.navbtn{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));z-index:5;width:52px;height:52px;border:0;border-radius:50%;background:rgba(27,42,56,.35);color:#fff;display:grid;place-items:center;cursor:pointer;opacity:.6;transition:opacity .2s}
+.navbtn:hover,.navbtn:focus-visible{opacity:1}
+.navbtn svg{width:24px;height:24px}
+.navbtn.prev{left:max(12px,env(safe-area-inset-left))}.navbtn.next{right:max(12px,env(safe-area-inset-right))}
+.navbtn[hidden]{display:none}
 .homebtn{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));z-index:5;width:44px;height:44px;border-radius:50%;border:0;background:rgba(27,42,56,.55);color:#fff;display:grid;place-items:center;cursor:pointer;opacity:.75;transition:opacity .2s}
 .homebtn:hover,.homebtn:focus-visible{opacity:1}
 .homebtn svg{width:22px;height:22px}
@@ -174,6 +180,8 @@ footer a{color:#ff9d8c}
 </footer>
 
 <div class="reader" id="reader" aria-label="Picture book reader">
+  <button class="navbtn prev" id="prevbtn" type="button" aria-label="Previous page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button class="navbtn next" id="nextbtn" type="button" aria-label="Next page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <button class="homebtn" id="homebtn" type="button" aria-label="Back to top" title="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg></button>
   <button class="rdbtn" id="rdbtn" type="button" aria-label="Read aloud" aria-pressed="false"><svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg><svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>
   <button class="fsbtn" id="fsbtn" type="button" aria-label="Full screen"><svg class="en" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><svg class="ex" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
@@ -235,14 +243,14 @@ V.forEach(v=>{
   const it=document.createElement("div");it.className="item";
   const b=document.createElement("button");
   b.className="card";b.dataset.open=v.n;
-  b.innerHTML=`<img src="${LANG==="en"?`img/en/p${pad(v.s)}.webp`:src(v.s)}" alt="${STR.alt(v.n,v.t)}" loading="lazy">
-  <div class="body"><div class="no">VOL.${String(v.n).padStart(2,"0")}</div>
-  <h3>${v.t}</h3></div>`;
+  b.innerHTML=`<img src="${LANG==="en"?`img/en/p${pad(v.s)}.webp`:src(v.s)}" alt="${STR.alt(v.n,v.t)}" loading="lazy">`;
   const a=document.createElement("a");a.className="dl";a.href=`pdf/${LP}neutrino-vol${String(v.n).padStart(2,"0")}.pdf`;a.download="";a.title=STR.pdf;a.setAttribute("aria-label",`${STR.pdf} (${v.t})`);a.innerHTML=IC.pdf;
   const f=document.createElement("button");f.type="button";f.className="dl fs";f.dataset.fs=v.n;f.title=STR.fs;f.setAttribute("aria-label",`${STR.fs} (${v.t})`);f.innerHTML=IC.fs;
   const r=document.createElement("button");r.type="button";r.className="dl";r.dataset.read=v.n;r.title=STR.read;r.setAttribute("aria-label",`${STR.read} (${v.t})`);r.innerHTML=IC.read;
   const acts=document.createElement("div");acts.className="acts";acts.append(r,f,a);
-  it.append(b,acts);grid.appendChild(it);
+  const row=document.createElement("div");row.className="cardrow";
+  const vl=document.createElement("span");vl.className="vol";vl.dataset.open=v.n;vl.textContent=`Vol.${v.n}`;
+  row.append(vl,acts);it.append(b,row);grid.appendChild(it);
 });
 
 // reader (UIなし：タップ/スワイプ/矢印キーでページ送り。上下スワイプ・Escで閉じる)
@@ -409,6 +417,7 @@ const volOf=n=>V.slice().reverse().find(v=>v.s<=n);
 const atVolEnd=()=>cur===volOf(cur).e;
 const endNav=document.getElementById("endnav");
 function showEnd(){
+  document.getElementById("prevbtn").hidden=cur===volOf(cur).s;document.getElementById("nextbtn").hidden=atVolEnd();
   if(!atVolEnd()){endNav.classList.remove("on");return}
   const v=volOf(cur),nv=V[v.n];
   document.getElementById("endnx").textContent=nv?STR.next(nv):STR.done;
@@ -418,7 +427,7 @@ function showEnd(){
 ["pointerdown","pointerup"].forEach(t=>endNav.addEventListener(t,e=>e.stopPropagation()));
 document.getElementById("endgo").addEventListener("click",e=>{e.stopPropagation();const v=volOf(cur);openVol(V[v.n]?v.n+1:1)});
 document.getElementById("endtop").addEventListener("click",e=>{e.stopPropagation();close();window.scrollTo({top:0})});
-function turn(d){const p=cur+d;if(p<1||p>TOTAL)return;cur=p;render()}
+function turn(d){if(d<0&&cur===volOf(cur).s)return;const p=cur+d;if(p<1||p>TOTAL)return;cur=p;render()}
 function openVol(n,p){
   ANIM_ASSETS.forEach(k=>{const i=new Image();i.src=`anim/${k}.webp`});
   cur=V[n-1].s+((p||1)-1);R.classList.add("on");document.body.style.overflow="hidden";render();
@@ -438,6 +447,7 @@ function fsSync(){R.classList.toggle("fs",!!fsEl());document.getElementById("fsb
 document.addEventListener("fullscreenchange",fsSync);document.addEventListener("webkitfullscreenchange",fsSync);
 const fsb=document.getElementById("fsbtn");
 ["pointerdown","pointerup"].forEach(t=>fsb.addEventListener(t,e=>e.stopPropagation()));
+[["prevbtn",-1],["nextbtn",1]].forEach(([id,d])=>{const el=document.getElementById(id);["pointerdown","pointerup"].forEach(t=>el.addEventListener(t,e=>e.stopPropagation()));el.addEventListener("click",e=>{e.stopPropagation();turn(d);el.blur()})});
 const hb=document.getElementById("homebtn");
 ["pointerdown","pointerup"].forEach(t=>hb.addEventListener(t,e=>e.stopPropagation()));
 hb.addEventListener("click",e=>{e.stopPropagation();close();window.scrollTo({top:0})});
@@ -465,7 +475,7 @@ R.addEventListener("pointercancel",()=>{dragging=false;schedule()});
 R.addEventListener("pointerup",e=>{
   if(!dragging)return;dragging=false;
   const dx=e.clientX-sx,dy=e.clientY-sy,before=cur;
-  if(Math.hypot(dx,dy)<10){if(performance.now()-t0<350)turn(e.clientX>innerWidth/2?1:-1)}
+  if(Math.hypot(dx,dy)<10){if(performance.now()-t0<350)turn(e.clientX<innerWidth*0.25?-1:1)}
   else if(Math.abs(dy)>Math.abs(dx)*1.5){if(Math.abs(dy)>90){close();return}}
   else if(Math.abs(dx)>40)turn(dx<0?1:-1);
   if(cur===before)schedule();
