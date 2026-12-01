@@ -8,6 +8,7 @@ the best-matching take of each page is kept.
     pip install pyopenjtalk          # ffmpeg is also required
     OPENAI_API_KEY=sk-... python scripts/neutrino-audio/generate.py        # all volumes
     OPENAI_API_KEY=sk-... python scripts/neutrino-audio/generate.py 3 7    # volumes 3 and 7
+    OPENAI_API_KEY=sk-... python scripts/neutrino-audio/generate.py --en   # English edition (audio/en/)
 """
 import difflib, json, os, re, runpy, shutil, subprocess, sys, tempfile, time, urllib.error, urllib.request, uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -27,8 +28,20 @@ VOL_STARTS = [1, 19, 37, 55, 73, 91, 109, 127, 147, 161, 177]
 ATTEMPTS, GOOD = 4, 0.85
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "..", "..", "public", "neutrino", "audio")
-P = runpy.run_path(os.path.join(HERE, "script.py"))["P"]
+EN = "--en" in sys.argv
+LANG = "en" if EN else "ja"
+OUT = os.path.join(HERE, "..", "..", "public", "neutrino", "audio", *(["en"] if EN else []))
+if EN:
+    P = runpy.run_path(os.path.join(HERE, "..", "neutrino-en", "content.py"))["narration"]()
+    INSTRUCTIONS = (
+        "You are a gentle grown-up reading a picture book aloud to a five-year-old on your lap. "
+        "Read warmly, slowly and naturally, like a parent at bedtime, not like a narrator or announcer, and without overacting. "
+        "When a line ends with a comma or an ellipsis, keep the feeling that the sentence continues. "
+        "Ask questions as if you really want the child to answer. "
+        "\"Whoosh\" is a soft sound of a tiny particle slipping through. Pronounce \"neutrino\" clearly. "
+        "A blank line is a page turn: pause for about one and a half seconds at each blank line.")
+else:
+    P = runpy.run_path(os.path.join(HERE, "script.py"))["P"]
 KEY = os.environ.get("OPENAI_API_KEY", "")
 API = "https://api.openai.com/v1/audio/"
 
@@ -51,13 +64,15 @@ def request(url, body, ctype):
 def transcribe(path, model, extra=()):
     b = uuid.uuid4().hex
     parts = [f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
-             for k, v in [("model", model), ("language", "ja"), *extra]]
+             for k, v in [("model", model), ("language", LANG), *extra]]
     parts += [f'--{b}\r\nContent-Disposition: form-data; name="file"; filename="{os.path.basename(path)}"\r\n'
               f'Content-Type: application/octet-stream\r\n\r\n'.encode(), open(path, "rb").read(), f"\r\n--{b}--\r\n".encode()]
     return json.loads(request(API + "transcriptions", b"".join(parts), f"multipart/form-data; boundary={b}"))
 
 
 def kana(s):
+    if EN:
+        return re.sub(r"[^a-z0-9]", "", s.lower())
     return re.sub(r"[^ァ-ヴー]", "", pyopenjtalk.g2p(s, kana=True))
 
 
@@ -143,7 +158,8 @@ def volume(v):
             for n, r in res.items():
                 if r[1] and (n not in best or r[0] > best[n][0]):
                     best[n] = r
-            worst = min((best.get(n, (0,))[0] for n in pages))
+            # very short pages (e.g. "Whoosh.") are judged leniently: spelling of a sound varies in transcripts
+            worst = min((best.get(n, (0,))[0] + (0.3 if len(kana(P[n])) <= 8 else 0) for n in pages))
             log.append(f"  attempt {a + 1}: worst page score {worst:.2f}")
             if worst >= GOOD:
                 break
@@ -156,7 +172,8 @@ def volume(v):
 
 
 if __name__ == "__main__":
-    vols = [int(a) for a in sys.argv[1:]] or range(1, 11)
+    os.makedirs(OUT, exist_ok=True)
+    vols = [int(a) for a in sys.argv[1:] if a.isdigit()] or range(1, 11)
     with ThreadPoolExecutor(3) as ex:
         for report in ex.map(volume, vols):
             print(report, flush=True)

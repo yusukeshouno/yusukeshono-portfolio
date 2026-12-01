@@ -10,6 +10,8 @@
 <meta property="og:type" content="website">
 <meta property="og:image" content="img/p001.webp">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="ja" href="https://yusukeshono.com/neutrino/">
+<link rel="alternate" hreflang="en" href="https://yusukeshono.com/neutrino/en/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -150,7 +152,7 @@ footer a{color:#ff9d8c}
 
 <header class="top"><div class="wrap"><h1><small>ニュートリノの</small>えほん　全10巻</h1>
 <p class="lead">5歳の息子のために作った、ニュートリノの絵本です。<br>太陽で生まれたニュートリノが、手のひらや地球を通り抜けていく様子を、全10巻で描いています。</p>
-<div class="btns"><a class="btn primary" href="pdf/neutrino-all.pdf" download>全10巻をPDFでダウンロード（10MB）</a></div></div></header>
+<div class="btns"><a class="btn primary" href="pdf/neutrino-all.pdf" download>全10巻をPDFでダウンロード（10MB）</a><a class="btn ghost lang" href="en/" hreflang="en" lang="en">English</a></div></div></header>
 
 <section id="volumes">
   <div class="wrap">
@@ -177,6 +179,15 @@ footer a{color:#ff9d8c}
 <script src="anim/txt.js"></script>
 <script>
 const TOTAL=176;
+// 言語：英語版（/neutrino/en/）は <html lang="en"> と anim/en.js（TXT・EN）を読み込む
+const LANG=document.documentElement.lang==="en"?"en":"ja";
+const STR={
+ ja:{alt:(n,t)=>`第${n}巻 ${t} の表紙`,read:"読み聞かせ",fs:"フルスクリーンで読む",pdf:"PDFをダウンロード",fsOn:"フルスクリーン",fsOff:"フルスクリーンを終了",
+     next:v=>`つぎは ${v.n}巻「${v.t}」`,done:"ぜんぶ よみおわったね",go:"次の巻へ →",again:"1巻から読む",top:"トップに戻る"},
+ en:{alt:(n,t)=>`Cover of volume ${n}, ${t}`,read:"Read aloud",fs:"Read full screen",pdf:"Download PDF",fsOn:"Full screen",fsOff:"Exit full screen",
+     next:v=>`Next: Volume ${v.n}, \u201c${v.t}\u201d`,done:"You\u2019ve read them all!",go:"Next volume \u2192",again:"Read from volume 1",top:"Back to top"}
+}[LANG];
+const LP=LANG==="en"?"en/":"";
 const V=[
  {s:1, t:"てのひらを すうっ", th:"手のひらと太陽", c:"X", d:"太陽の中心で生まれたちいさな粒が、地球へ、そしてきみの手のひらへ。何か感じた？"},
  {s:19,t:"よるの たいよう", th:"地球を通る粒", c:"X", d:"夜になっても、太陽の粒は地球の反対側から足もとへ。地面をすうっと通り抜けて届く。"},
@@ -189,6 +200,7 @@ const V=[
  {s:147,t:"この わは、どこから？", th:"反ニュートリノの旅", c:"X", d:"遠くで見つけた赤い輪。旅のはじまりまでもどってみると、はじめは青い輪だった。"},
  {s:161,t:"ふたつの つぶと ほしぞら", th:"ニュートリノと宇宙のなぞ", c:"X", d:"粒と反粒、物質と反物質。宇宙に物質が多く残ったわけの、ヒントがかくれているかも。"}
 ];
+if(LANG==="en"&&typeof EN!=="undefined")V.forEach((v,i)=>{v.t=EN.vols[i][0]+" "+EN.vols[i][1];v.th=EN.vols[i][2]});
 V.forEach((v,i)=>{v.c=i<4?"#3A62B8":"#CF4430";v.n=i+1;v.e=(V[i+1]?V[i+1].s-1:TOTAL);v.len=v.e-v.s+1});
 const pad=n=>String(n).padStart(3,"0");
 const src=n=>`img/p${pad(n)}.webp`;
@@ -212,12 +224,12 @@ V.forEach(v=>{
   const it=document.createElement("div");it.className="item";
   const b=document.createElement("button");
   b.className="card";b.dataset.open=v.n;
-  b.innerHTML=`<img src="${src(v.s)}" alt="第${v.n}巻 ${v.t} の表紙" loading="lazy">
+  b.innerHTML=`<img src="${LANG==="en"?`img/en/p${pad(v.s)}.webp`:src(v.s)}" alt="${STR.alt(v.n,v.t)}" loading="lazy">
   <div class="body"><div class="no">VOL.${String(v.n).padStart(2,"0")}</div>
   <h3>${v.t}</h3></div>`;
-  const a=document.createElement("a");a.className="dl";a.href=`pdf/neutrino-vol${String(v.n).padStart(2,"0")}.pdf`;a.download="";a.textContent="PDFをダウンロード";
-  const f=document.createElement("button");f.type="button";f.className="dl fs";f.dataset.fs=v.n;f.textContent="フルスクリーンで読む";
-  const r=document.createElement("button");r.type="button";r.className="dl";r.dataset.read=v.n;r.textContent="読み聞かせ";
+  const a=document.createElement("a");a.className="dl";a.href=`pdf/${LP}neutrino-vol${String(v.n).padStart(2,"0")}.pdf`;a.download="";a.textContent=STR.pdf;
+  const f=document.createElement("button");f.type="button";f.className="dl fs";f.dataset.fs=v.n;f.textContent=STR.fs;
+  const r=document.createElement("button");r.type="button";r.className="dl";r.dataset.read=v.n;r.textContent=STR.read;
   const acts=document.createElement("div");acts.className="acts";acts.append(r,f,a);
   it.append(b,acts);grid.appendChild(it);
 });
@@ -241,7 +253,7 @@ function nu(id,x,y,ang,r){
   return `<svg class="ov" viewBox="0 0 ${W} ${W}"><g id="${id}"><g transform="translate(${x} ${y}) rotate(${ang||0})"><g fill="#8a7b6a">${t}</g><circle id="${id}c" r="${r}" fill="#1B2A38" style="transform-box:fill-box;transform-origin:center"/></g></g></svg>`;
 }
 function ring(id,x,y,r){return `<svg class="ov" viewBox="0 0 ${W} ${W}"><circle id="${id}" cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#1B2A38" stroke-width="3" opacity="0" style="transform-box:fill-box;transform-origin:center"/></svg>`}
-const capH=t=>`<p class="cap" id="cap">${t}</p>`;
+const capH=t=>{const e=LANG==="en"&&typeof EN!=="undefined"&&EN.cap[cur];return `<p class="cap" id="cap"${e&&e.s!==4.6?` style="font-size:${e.s}cqw"`:""}>${e?e.t:t}</p>`};
 function capIn(d){an($("cap"),[{opacity:0,transform:"translateY(25%)"},{opacity:1,transform:"none"}],{delay:d,duration:700,easing:"ease-out"})}
 function pop(el,d,dur=900){an(el,[{opacity:0,transform:"scale(.55)"},{opacity:1,transform:"scale(1)"}],{delay:d,duration:dur,easing:"cubic-bezier(.2,1.4,.4,1)"})}
 function breathe(el,amt=1.03,dur=3600){an(el.querySelector("img")||el,[{transform:"scale(1)"},{transform:`scale(${amt})`}],{duration:dur,direction:"alternate",iterations:Infinity,easing:"ease-in-out",delay:900})}
@@ -313,7 +325,7 @@ function schedule(){clearTimeout(timer);if(!R.classList.contains("on")||cur>=TOT
 function voiceStop(){clearTimeout(voiceT);voice.pause();voiceDone=true}
 function voicePlay(now){
   voiceStop();if(!reading||!AUD.has(cur))return;
-  const n=cur;voiceDone=false;voice.src=`audio/p${String(n).padStart(3,"0")}.mp3`;
+  const n=cur;voiceDone=false;voice.src=`audio/${LP}p${String(n).padStart(3,"0")}.mp3`;
   const go=()=>{if(n!==cur||!reading)return;const r=voice.play();if(r&&r.catch)r.catch(()=>{voiceDone=true;schedule()})};
   if(now)go();else voiceT=setTimeout(go,SCENES[n]?600:250);
 }
@@ -388,8 +400,8 @@ const endNav=document.getElementById("endnav");
 function showEnd(){
   if(!atVolEnd()){endNav.classList.remove("on");return}
   const v=volOf(cur),nv=V[v.n];
-  document.getElementById("endnx").textContent=nv?`つぎは ${nv.n}巻「${nv.t}」`:"ぜんぶ よみおわったね";
-  document.getElementById("endgo").textContent=nv?"次の巻へ →":"1巻から読む";
+  document.getElementById("endnx").textContent=nv?STR.next(nv):STR.done;
+  document.getElementById("endgo").textContent=nv?STR.go:STR.again;document.getElementById("endtop").textContent=STR.top;
   endNav.classList.add("on");
 }
 ["pointerdown","pointerup"].forEach(t=>endNav.addEventListener(t,e=>e.stopPropagation()));
@@ -411,7 +423,7 @@ const fsOK=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
 if(!fsOK)document.documentElement.classList.add("nofs");
 function fsEnter(){const f=R.requestFullscreen||R.webkitRequestFullscreen;if(f&&!fsEl()){try{const r=f.call(R);if(r&&r.catch)r.catch(()=>{})}catch(e){}}}
 function fsExit(){const f=document.exitFullscreen||document.webkitExitFullscreen;if(f&&fsEl()){try{const r=f.call(document);if(r&&r.catch)r.catch(()=>{})}catch(e){}}}
-function fsSync(){R.classList.toggle("fs",!!fsEl());document.getElementById("fsbtn").setAttribute("aria-label",fsEl()?"フルスクリーンを終了":"フルスクリーン")}
+function fsSync(){R.classList.toggle("fs",!!fsEl());document.getElementById("fsbtn").setAttribute("aria-label",fsEl()?STR.fsOff:STR.fsOn)}
 document.addEventListener("fullscreenchange",fsSync);document.addEventListener("webkitfullscreenchange",fsSync);
 const fsb=document.getElementById("fsbtn");
 ["pointerdown","pointerup"].forEach(t=>fsb.addEventListener(t,e=>e.stopPropagation()));

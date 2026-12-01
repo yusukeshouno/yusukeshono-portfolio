@@ -1,0 +1,46 @@
+<!doctype html><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;800&display=block" rel="stylesheet"><canvas id="c"></canvas>
+<script>
+const ctx=document.getElementById('c').getContext('2d');const F='"Noto Sans JP"';
+const W=(t,s,w)=>{ctx.font=`${w} ${s}px ${F}`;return ctx.measureText(t).width};
+function wrap(text,s,w,maxW){const words=text.split(' ');const lines=[];let cur='';for(const wd of words){const t=cur?cur+' '+wd:wd;if(W(t,s,w)<=maxW||!cur)cur=t;else{lines.push(cur);cur=wd}}if(cur)lines.push(cur);
+ // avoid a lonely last word
+ if(lines.length>1){const last=lines[lines.length-1];if(!last.includes(' ')){const prev=lines[lines.length-2].split(' ');if(prev.length>2&&W(prev.slice(-1)[0]+' '+last,s,w)<=maxW){lines[lines.length-1]=prev.pop()+' '+last;lines[lines.length-2]=prev.join(' ')}}}
+ return lines}
+function bwrap(text,s,w,maxW){const g=wrap(text,s,w,maxW);const n=g.length;if(n<2)return g;const words=text.split(' ');const N=words.length;
+  const lw=(a,b)=>W(words.slice(a,b).join(' '),s,w);let best=null;
+  const rec=(st,k,acc,cost)=>{if(best&&cost>=best[0])return;if(k===n-1){const ww=lw(st,N);if(ww>maxW)return;const c=cost+Math.pow((maxW-ww)/maxW,2)*0.5;if(!best||c<best[0])best=[c,[...acc,st]];return}
+    for(let e=st+1;e<=N-(n-1-k);e++){const ww=lw(st,e);if(ww>maxW)break;const pen=/[,.;:!?]$/.test(words[e-1])?-0.15:0;rec(e,k+1,[...acc,st],cost+Math.pow((maxW-ww)/maxW,2)+pen)}};
+  rec(0,0,[],0);if(!best)return g;const idx=[...best[1],N];return idx.slice(0,-1).map((a,k)=>words.slice(a,idx[k+1]).join(' '))}
+window.run=async(d)=>{
+  const all=JSON.stringify(d);for(const w of[400,700,800])await document.fonts.load(`${w} 100px ${F}`,'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789,.?!\'"“”…—-()');
+  const out={},encap={},warn=[];const vol=n=>d.STARTS.filter(s=>s<=n).length;
+  const ja=d.TXT;
+  // vol1 scene captions (HTML .cap at 4.6cqw of 1093-wide book, left 7.14%)
+  for(let n=3;n<=16;n++){const t=d.CAP[n];if(!t)continue;let s=4.6;const px=v=>v/100*1080;while(W(t,px(s),700)>1080*0.86&&s>3)s-=0.1;encap[n]={t,s:+s.toFixed(2)}}
+  for(const n in ja){const J=ja[n],items=J.i;const res=[];const v=vol(+n);const isCover=d.STARTS.includes(+n),isTitle=d.STARTS.includes(+n-1)&&!J.cap&&items.length===4,isNote=items[0]&&items[0][0]==='おとなの かたへ';
+    if(J.cap){const t=d.CAP[n];const[,x,y]=items[0];let s=items[0][3];const pitch=items.length>1?items[1][2]-items[0][2]:s*1.47;const r=pitch/s;
+      let lines;const mw=1080-2*x-10;for(;;){lines=d.CAPBR[n]?d.CAPBR[n].split('|'):bwrap(t,s,700,mw);if((y+(lines.length-1)*s*r<=1035&&Math.max(...lines.map(l=>W(l,s,700)))<=mw)||s<30)break;s*=0.97}
+      if(y+(lines.length-1)*s*r>1035)warn.push(['overflow',n]);
+      lines.forEach((l,k)=>res.push([l,x,+(y+k*s*r).toFixed(1),+s.toFixed(2),700,null]));out[n]={c:J.c,cap:1,i:res};continue}
+    // label: JA items[0]=series name, items[1]=number
+    const lab=(a,b)=>{const ser=d.SERIES;const sw=W(ser,a[3],800);res.push([ser,a[1],a[2],a[3],800,null]);res.push([b[0],Math.max(b[1],a[1]+sw+a[3]*0.9),b[2],b[3],800,null])};
+    if(!isNote){lab(items[0],items[1]);const[t1,t2,th]=d.VOLS[v-1];let s=items[2][3];const x2=items[2][1];while(Math.max(W(t1,s,700),W(t2,s,700))>1080-x2-60)s*=0.97;
+      res.push([t1,items[2][1],items[2][2],+s.toFixed(2),700,null]);res.push([t2,items[3][1],items[3][2],+s.toFixed(2),700,null]);
+      if(items[4])res.push([th,items[4][1],items[4][2],items[4][3],800,null]);out[n]={c:J.c,i:res};continue}
+    // notes page
+    const head=items[0];res.push([d.HEAD,head[1],head[2],head[3],800,null]);
+    const body=items.filter(i=>i[4]===400&&!/IceCube|^DOI$|10\.1126|観測報告/.test(i[0]));const refs=items.filter(i=>/IceCube|^DOI$|10\.1126|観測報告/.test(i[0]));
+    const pitch=body[1][2]-body[0][2];const paras=[[body[0]]];for(let k=1;k<body.length;k++){if(body[k][2]-body[k-1][2]>pitch*1.5)paras.push([]);paras[paras.length-1].push(body[k])}
+    const x=body[0][1],maxW=Math.max(...body.map(b=>b[5]||W(b[0],b[3],400)))+4;const footY=items[items.length-2][2];
+    const limit=refs.length?refs[0][2]-refs[0][3]*1.6:footY-90;
+    let s=body[0][3];let placed;
+    for(;;){placed=[];let yy=0;const r=pitch/body[0][3];
+      d.NOTES[n].forEach((p,pi)=>{const ls=wrap(p,s,400,maxW);let y0=paras[pi]?paras[pi][0][2]:yy+s*r*0.9;y0=Math.max(y0,yy?yy+s*r*0.9:0);ls.forEach((l,k)=>placed.push([l,x,+(y0+k*s*r).toFixed(1),+s.toFixed(2),400,null]));yy=y0+(ls.length-1)*s*r+s*r});
+      if(placed[placed.length-1][2]<=limit||s<20)break;s*=0.97}
+    if(placed[placed.length-1][2]>limit)warn.push(['note overflow',n]);
+    res.push(...placed);
+    if(refs.length){// 4 items: 観測報告, IceCube.., DOI, 10.1126..
+      for(let k=0;k<d.REFS71.length;k++){const a=refs[k*2],b=refs[k*2+1];const[t1,t2]=d.REFS71[k];res.push([t1,a[1],b[2],b[3],400,null]);res.push([t2,Math.max(b[1],a[1]+W(t1,b[3],400)+b[3]*1.2),b[2],b[3],400,null])}}
+    lab(items[items.length-2],items[items.length-1]);out[n]={c:J.c,i:res}}
+  return{out,encap,warn}};
+</script>
