@@ -185,9 +185,9 @@ footer a{color:#ff9d8c}
   </div>
 </div>
 
-<script>const ASSET_V="70e9339ce5";</script>
-<script src="anim/gen.js?v=70e9339ce5"></script>
-<script src="anim/txt.js?v=70e9339ce5"></script>
+<script>const ASSET_V="87a1ca03e5";</script>
+<script src="anim/gen.js?v=87a1ca03e5"></script>
+<script src="anim/txt.js?v=87a1ca03e5"></script>
 <script>
 const TOTAL=176;
 // 言語：英語版（/neutrino/en/）は <html lang="en"> と anim/en.js（TXT・EN）を読み込む
@@ -384,6 +384,8 @@ function genScene(n,keepMap){
   items.forEach((i,j)=>{
     const k=L[i][0],el=els[i],d=350+j*step,small=L[i][3]*L[i][4]<1600,meta=L[i][7]||{};
     if(meta.m==="none"||meta.o===0)return;
+    if(meta.m==="travel"){const[w,x]=[L[i][3],L[i][5]],a0=-(x+w+20)/w*100,a1=(1093-x+20)/w*100;
+      an(el,[{transform:`translateX(${a0}%)`},{transform:`translateX(${a1}%)`,offset:.75},{transform:`translateX(${a1}%)`}],{delay:d+200,duration:4200,iterations:Infinity,easing:"linear"});return}
     if(meta.m==="lap"||meta.m==="hit"){const[w,h,x,y]=[L[i][3],L[i][4],L[i][5],L[i][6]],fx=x+w/2,fy=y+h/2,T=meta.t,k=meta.k,[rvx,rvy]=meta.rv,
         tf=(px,py,s=1)=>`translate(${(px-fx)/w*100}%,${(py-fy)/h*100}%) scale(${s})`,kf=[];
       if(meta.m==="lap"){const[cx,cy]=meta.c,[rx,ry]=meta.r2,[sx0,sy0]=meta.from,a0=Math.atan2((sy0-cy)/ry,(sx0-cx)/rx);let a1=Math.atan2((fy-cy)/ry,(fx-cx)/rx);while(a1<=a0+.3)a1+=2*Math.PI;
