@@ -185,8 +185,9 @@ footer a{color:#ff9d8c}
   </div>
 </div>
 
-<script src="anim/gen.js"></script>
-<script src="anim/txt.js"></script>
+<script>const ASSET_V="fcb088a504";</script>
+<script src="anim/gen.js?v=fcb088a504"></script>
+<script src="anim/txt.js?v=fcb088a504"></script>
 <script>
 const TOTAL=176;
 // 言語：英語版（/neutrino/en/）は <html lang="en"> と anim/en.js（TXT・EN）を読み込む
@@ -372,7 +373,7 @@ function genScene(n,keepMap){
       el.style.left=pc(x);el.style.top=pc(y);el.style.width=pc(dw);el.style.height=pc(dh);
     }else{
       el=document.createElement("div");el.className="gl";
-      el.style.cssText=`left:${pc(x)};top:${pc(y)};width:${pc(dw)};height:${pc(dh)};background-image:url(anim/g${pad}.webp);background-size:${g.aw/w*100}% ${g.ah/h*100}%;background-position:${bx?sx/bx*100:0}% ${by?sy/by*100:0}%`;
+      el.style.cssText=`left:${pc(x)};top:${pc(y)};width:${pc(dw)};height:${pc(dh)};background-image:url(anim/g${pad}.webp?v=${ASSET_V});background-size:${g.aw/w*100}% ${g.ah/h*100}%;background-position:${bx?sx/bx*100:0}% ${by?sy/by*100:0}%`;
       if(l[7]&&l[7].o===0)el.style.opacity=0;
       sceneEl.appendChild(el);
     }

@@ -20,6 +20,18 @@ with open(os.path.join(ROOT, "anim", "en.js"), "w") as f:
     f.write("const EN=" + json.dumps(en, ensure_ascii=False, separators=(",", ":")) + ";\n")
 
 S = C["SITE"]
+# Cache-busting version for animation data, sprites and text (changes whenever any of them change)
+import hashlib, glob, re
+h = hashlib.md5()
+for f in sorted(glob.glob(os.path.join(ROOT, "anim", "*"))):
+    h.update(open(f, "rb").read())
+ver = h.hexdigest()[:10]
+ja = open(os.path.join(ROOT, "index.html")).read()
+ja2 = re.sub(r'const ASSET_V="[0-9a-z]*";', f'const ASSET_V="{ver}";', ja)
+ja2 = re.sub(r'(anim/(?:gen|txt)\.js)\?v=[0-9a-z]*', rf'\1?v={ver}', ja2)
+if ja2 != ja:
+    open(os.path.join(ROOT, "index.html"), "w").write(ja2)
+s = ja2
 pdf_mb = round(os.path.getsize(os.path.join(ROOT, "pdf", "en", "neutrino-all.pdf")) / 1e6) if os.path.exists(
     os.path.join(ROOT, "pdf", "en", "neutrino-all.pdf")) else 10
 e = html.escape
@@ -45,9 +57,9 @@ R = [
     ('aria-label="読み聞かせ"', 'aria-label="Read aloud"'),
     ('aria-label="フルスクリーン"', 'aria-label="Full screen"'),
     ('<button type="button" class="top" id="endtop">トップに戻る</button>', '<button type="button" class="top" id="endtop">Back to top</button>'),
-    ('<script src="anim/txt.js"></script>', '<script src="anim/en.js"></script>'),
+    ('<script src="anim/txt.js"></script>', f'<script src="anim/en.js?v={ver}"></script>'),
 ]
-s = open(os.path.join(ROOT, "index.html")).read()
+s = s.replace(f'<script src="anim/txt.js?v={ver}"></script>', '<script src="anim/txt.js"></script>')
 for a, b in R:
     assert s.count(a) == 1, f"expected exactly one: {a[:60]}"
     s = s.replace(a, b)
