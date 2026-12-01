@@ -51,7 +51,7 @@ CAP = {
 103: "Counting only red, there are too few.", 104: "Add them all up, and they match the number we predicted.",
 105: "The particles we thought had vanished", 106: "had changed into another kind.",
 111: "On the way from the sun, the particles changed kind.", 112: "Let's send some from here, too. Blue particles, off you go!",
-113: "Under the mountains,", 114: "to the tank beneath a mountain.", 115: "Found one. Blue!", 116: "Found another. This time, red!",
+113: "Through the ground. Whoosh.", 114: "Up ahead, a big tank.", 115: "Found one. Blue!", 116: "Found another. This time, red!",
 117: "The next one will be...", 118: "which one?", 119: "You can't tell from just one.", 120: "So we send them again and again.",
 121: "Depending on how far they travel,", 122: "the share found as red changes.", 123: "Particles sent as blue were found as red.",
 124: "Oh, here's a red circle, too. It has a hole in the middle.",
