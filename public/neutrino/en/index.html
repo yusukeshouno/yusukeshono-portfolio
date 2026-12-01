@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <base href="../">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+// 言語の自動振り分け：日本語版でブラウザの第一言語が日本語以外なら英語版へ。言語ボタンで選んだ言語は覚えて優先する
+(function(){var K="neutrino-lang",en=document.documentElement.lang==="en";
+document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a.lang");if(a){try{localStorage.setItem(K,a.getAttribute("hreflang"))}catch(_){}}},true);
+if(en||/bot|crawl|spider|slurp|facebookexternalhit|preview/i.test(navigator.userAgent))return;
+var s=null;try{s=localStorage.getItem(K)}catch(_){}
+var l=(navigator.languages&&navigator.languages[0])||navigator.language||"";
+if((s||(/^ja\b/i.test(l)?"ja":"en"))==="en"){window.LANG_REDIRECT=1;location.replace("/neutrino/en/"+location.search+location.hash)}})();
+</script>
 <title>Neutrino Picture Books — 10 Volumes</title>
 <meta name="description" content="A tiny particle born at the center of the sun: the neutrino. Ten picture books, 176 pages, following its journey through the palm of your hand.">
 <meta property="og:title" content="Neutrino Picture Books — 10 Volumes">
@@ -442,7 +451,7 @@ function edgeColor(n,cb){
   i.onerror=()=>cb("#1B2A38");i.src=src(n);
 }
 const preload=()=>[cur+1,cur+2,cur-1].forEach(p=>{if(p>=1&&p<=TOTAL){const i=new Image();i.src=bsrc(p);if(typeof GEN!=="undefined"&&GEN[p]){const j=new Image();j.src=`anim/g${String(p).padStart(3,"0")}.webp`}}});
-function hashNow(){const v=V.slice().reverse().find(v=>v.s<=cur);try{history.replaceState(null,"",`#v${v.n}p${cur-v.s+1}`)}catch(e){}}
+function hashNow(){const v=V.slice().reverse().find(v=>v.s<=cur);try{history.replaceState(null,"",`${location.pathname}${location.search}#v${v.n}p${cur-v.s+1}`)}catch(e){}}
 function render(){
   const n=cur,fwd=renderedN===n-1,keepMap={};
   if(fwd&&typeof GEN!=="undefined"&&GEN[n]&&GEN[n-1])GEN[n].L.forEach((l,i)=>{if(l[8]!=null&&genEls[l[8]])keepMap[i]=genEls[l[8]]});
@@ -524,7 +533,7 @@ R.addEventListener("pointerup",e=>{
   if(cur===before)schedule();
 });
 const m=location.hash.match(/^#v(\d+)p(\d+)$/);
-if(m&&V[m[1]-1])openVol(+m[1],+m[2]);
+if(m&&V[m[1]-1]&&!window.LANG_REDIRECT)openVol(+m[1],+m[2]);
 </script>
 </body>
 </html>
