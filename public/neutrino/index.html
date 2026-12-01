@@ -225,7 +225,7 @@ function drawText(n){
   const d=hasTXT(n);if(!d){txtEl.innerHTML="";return}
   const esc=t=>t.replace(/&/g,"&amp;").replace(/</g,"&lt;");
   txtEl.innerHTML=`<g fill="${d.c}">`+d.i.map(([t,x,y,s,w,tl])=>`<text x="${x}" y="${y}" font-size="${s}" font-weight="${w}"${tl?` textLength="${tl}" lengthAdjust="spacing"`:""}>${esc(t)}</text>`).join("")+"</g>";
-  if(d.cap)txtEl.animate([{opacity:0,transform:"translateY(1.2%)"},{opacity:1,transform:"none"}],{delay:250,duration:700,easing:"ease-out",fill:"both"});
+  if(d.cap)txtEl.animate([{opacity:0},{opacity:1}],{delay:250,duration:900,easing:"ease-out",fill:"both"});
 }
 
 // grid
@@ -265,7 +265,7 @@ function nu(id,x,y,ang,r){
 }
 function ring(id,x,y,r){return `<svg class="ov" viewBox="0 0 ${W} ${W}"><circle id="${id}" cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#1B2A38" stroke-width="3" opacity="0" style="transform-box:fill-box;transform-origin:center"/></svg>`}
 const capH=t=>{const e=LANG==="en"&&typeof EN!=="undefined"&&EN.cap[cur];return `<p class="cap" id="cap"${e&&e.s!==4.6?` style="font-size:${e.s}cqw"`:""}>${e?e.t:t}</p>`};
-function capIn(d){an($("cap"),[{opacity:0,transform:"translateY(25%)"},{opacity:1,transform:"none"}],{delay:d,duration:700,easing:"ease-out"})}
+function capIn(d){an($("cap"),[{opacity:0},{opacity:1}],{delay:d,duration:900,easing:"ease-out"})}
 function pop(el,d,dur=900){an(el,[{opacity:0,transform:"scale(.55)"},{opacity:1,transform:"scale(1)"}],{delay:d,duration:dur,easing:"cubic-bezier(.2,1.4,.4,1)"})}
 function breathe(el,amt=1.03,dur=3600){an(el.querySelector("img")||el,[{transform:"scale(1)"},{transform:`scale(${amt})`}],{duration:dur,direction:"alternate",iterations:Infinity,easing:"ease-in-out",delay:900})}
 function sway(el,deg,dur,d=0){an(el.querySelector("img")||el,[{transform:`rotate(${-deg}deg)`},{transform:`rotate(${deg}deg)`}],{duration:dur,direction:"alternate",iterations:Infinity,easing:"ease-in-out",delay:d}).currentTime=0;el.querySelector("img").style.transformOrigin="50% 100%"}
@@ -379,7 +379,10 @@ function genScene(n,keepMap){
   const items=[];L.forEach((l,i)=>{if(els[i]&&l[0]!=="c"&&!(keepMap&&keepMap[i]))items.push(i)});
   const step=Math.min(230,1500/Math.max(1,items.length));
   items.forEach((i,j)=>{
-    const k=L[i][0],el=els[i],d=350+j*step,small=L[i][3]*L[i][4]<1600;
+    const k=L[i][0],el=els[i],d=350+j*step,small=L[i][3]*L[i][4]<1600,meta=L[i][7]||{};
+    if(meta.m==="none")return;
+    if(meta.m==="flow"){const[dx,dy]=meta.d||[1,0],st=`inset(${dy<0?100:0}% ${dx>0?100:0}% ${dy>0?100:0}% ${dx<0?100:0}%)`;
+      an(el,[{clipPath:st},{clipPath:"inset(0 0 0 0)"}],{delay:d+250,duration:1600,easing:"cubic-bezier(.45,0,.25,1)"});return}
     if(k==="w")an(el,[{clipPath:"inset(0 100% 0 0)"},{clipPath:"inset(0 0 0 0)"}],{delay:d,duration:1100,easing:"ease-in-out"});
     else if(k==="v")an(el,[{clipPath:"inset(0 0 100% 0)"},{clipPath:"inset(0 0 0 0)"}],{delay:d,duration:1100,easing:"ease-in-out"});
     else if(k==="e"){const[, , ,w,h,x,y]=L[i];const t=x<=2?"translateX(-12%)":x+w>=1090?"translateX(12%)":y+h>=1090?"translateY(12%)":y<=2?"translateY(-12%)":null;
