@@ -82,11 +82,16 @@ section{padding:72px 0}
 .card h3{font-size:22px;line-height:1.4;margin:2px 0 4px}
 .card .theme{display:inline-block;font-size:12px;font-weight:700;padding:2px 12px;border-radius:999px;color:#fff;margin-bottom:4px}
 .card p{font-size:14.5px;color:#3b4958;line-height:1.75}
-.item{display:flex;flex-direction:column;gap:10px}
-.item .card{flex:1}
-.acts{display:flex;flex-wrap:wrap;gap:4px 20px;padding:0 8px}
-.dl{background:none;border:0;cursor:pointer;font-family:inherit;font-size:14px;font-weight:700;color:var(--red-d);text-decoration:none;padding:4px 2px}
-.dl:hover{text-decoration:underline}
+/* カード：外枠は .item。表紙部分（.card ボタン）とアイコン列（.acts）を中に並べる */
+.item{display:flex;flex-direction:column;background:var(--paper);border-radius:22px;overflow:hidden;box-shadow:0 2px 0 rgba(27,42,56,.08),0 12px 30px rgba(27,42,56,.08);transition:transform .2s}
+.item:hover{transform:translateY(-4px)}
+.item .card{flex:1;background:none;border-radius:0;box-shadow:none}
+.item .card:hover{transform:none}
+.item .card .body{padding-bottom:12px}
+.acts{display:flex;gap:10px;padding:0 20px 20px}
+.dl{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(207,68,48,.35);background:transparent;color:var(--red-d);cursor:pointer;padding:0;transition:background .15s,color .15s,border-color .15s}
+.dl:hover,.dl:focus-visible{background:var(--red-d);border-color:var(--red-d);color:#fff}
+.dl svg{width:21px;height:21px}
 .top .btns{margin-top:22px}
 .card .go{margin-top:12px;font-size:13px;font-weight:700;color:var(--red-d)}
 
@@ -224,6 +229,7 @@ function drawText(n){
 
 // grid
 const grid=document.getElementById("grid");
+const IC={read:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></svg>`,fs:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>`,pdf:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5"/><path d="M5 20h14"/></svg>`};
 V.forEach(v=>{
   const it=document.createElement("div");it.className="item";
   const b=document.createElement("button");
@@ -231,9 +237,9 @@ V.forEach(v=>{
   b.innerHTML=`<img src="${LANG==="en"?`img/en/p${pad(v.s)}.webp`:src(v.s)}" alt="${STR.alt(v.n,v.t)}" loading="lazy">
   <div class="body"><div class="no">VOL.${String(v.n).padStart(2,"0")}</div>
   <h3>${v.t}</h3></div>`;
-  const a=document.createElement("a");a.className="dl";a.href=`pdf/${LP}neutrino-vol${String(v.n).padStart(2,"0")}.pdf`;a.download="";a.textContent=STR.pdf;
-  const f=document.createElement("button");f.type="button";f.className="dl fs";f.dataset.fs=v.n;f.textContent=STR.fs;
-  const r=document.createElement("button");r.type="button";r.className="dl";r.dataset.read=v.n;r.textContent=STR.read;
+  const a=document.createElement("a");a.className="dl";a.href=`pdf/${LP}neutrino-vol${String(v.n).padStart(2,"0")}.pdf`;a.download="";a.title=STR.pdf;a.setAttribute("aria-label",`${STR.pdf} (${v.t})`);a.innerHTML=IC.pdf;
+  const f=document.createElement("button");f.type="button";f.className="dl fs";f.dataset.fs=v.n;f.title=STR.fs;f.setAttribute("aria-label",`${STR.fs} (${v.t})`);f.innerHTML=IC.fs;
+  const r=document.createElement("button");r.type="button";r.className="dl";r.dataset.read=v.n;r.title=STR.read;r.setAttribute("aria-label",`${STR.read} (${v.t})`);r.innerHTML=IC.read;
   const acts=document.createElement("div");acts.className="acts";acts.append(r,f,a);
   it.append(b,acts);grid.appendChild(it);
 });
