@@ -185,9 +185,9 @@ footer a{color:#ff9d8c}
   </div>
 </div>
 
-<script>const ASSET_V="87a1ca03e5";</script>
-<script src="anim/gen.js?v=87a1ca03e5"></script>
-<script src="anim/txt.js?v=87a1ca03e5"></script>
+<script>const ASSET_V="368a1eaff1";</script>
+<script src="anim/gen.js?v=368a1eaff1"></script>
+<script src="anim/txt.js?v=368a1eaff1"></script>
 <script>
 const TOTAL=176;
 // 言語：英語版（/neutrino/en/）は <html lang="en"> と anim/en.js（TXT・EN）を読み込む
@@ -402,6 +402,8 @@ function genScene(n,keepMap){
       an(el,kf,{delay:d,duration:2600,easing:"cubic-bezier(.3,.1,.3,1)"});return}
     if(meta.m==="spread"){const[ax,ay]=meta.at||[50,0];an(el,[{clipPath:`circle(0% at ${ax}% ${ay}%)`,opacity:.4},{clipPath:`circle(150% at ${ax}% ${ay}%)`,opacity:1}],{delay:d+300,duration:2000,easing:"cubic-bezier(.3,0,.3,1)"});return}
     if(meta.m==="glow"){an(el,[{opacity:0,filter:"brightness(2.2) blur(3px)"},{opacity:1,filter:"brightness(1) blur(0)"}],{delay:350+1650,duration:1100,easing:"ease-out"});return}
+    if(meta.m==="lead"){const w=L[i][3],fl=L.findIndex(q=>q[7]&&q[7].m==="flow"),dl=fl>=0?350+items.indexOf(fl)*step:d;
+      an(el,[{transform:`translateX(${-meta.dx/w*100}%)`,opacity:0},{transform:`translateX(${-meta.dx*.9/w*100}%)`,opacity:1,offset:.08},{transform:"none",opacity:1}],{delay:dl+250,duration:1600,easing:"cubic-bezier(.45,0,.25,1)"});return}
     if(meta.m==="flow"){const[dx,dy]=meta.d||[1,0],st=`inset(${dy<0?100:0}% ${dx>0?100:0}% ${dy>0?100:0}% ${dx<0?100:0}%)`;
       an(el,[{clipPath:st},{clipPath:"inset(0 0 0 0)"}],{delay:d+250,duration:1600,easing:"cubic-bezier(.45,0,.25,1)"});return}
     if(k==="w")an(el,[{clipPath:"inset(0 100% 0 0)"},{clipPath:"inset(0 0 0 0)"}],{delay:d,duration:1100,easing:"ease-in-out"});
