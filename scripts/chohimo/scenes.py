@@ -144,10 +144,94 @@ def vol1_box(gen):
     return sheets
 
 
+def center(l):
+    return [round(l[5] + l[3] / 2, 1), round(l[6] + l[4] / 2, 1)]
+
+
+def split_quarks(gen, n):
+    """Separate the quarks drawn on the big red circle so they can appear after the zoom."""
+    L = gen[str(n)]["L"]
+    i = max(range(len(L)), key=lambda k: L[k][3] * L[k][4] if L[k][0] != "c" else -1)
+    l = L[i]
+    A = sprite(n, l)
+    redm = (A[..., 3] > 200) & (A[..., 0] > 150) & (A[..., 1] < 120)
+    disk = ndimage.binary_fill_holes(ndimage.binary_closing(redm, iterations=4))
+    other = disk & ~redm & (A[..., 3] > 100)
+    other = ndimage.binary_opening(other, iterations=1)
+    lab, k = ndimage.label(other)
+    keep = [j + 1 for j, sz in enumerate(ndimage.sum(other, lab, range(1, k + 1))) if sz > 60]
+    q = ndimage.binary_dilation(np.isin(lab, keep), iterations=3) & disk
+    base = A.copy()
+    todo = q.copy()
+    for dx, dy in ((70, 0), (-70, 0), (0, 70), (0, -70), (110, 40), (-110, -40)):
+        src = np.roll(np.roll(A, dy, 0), dx, 1); ok = np.roll(np.roll(redm & ~q, dy, 0), dx, 1)
+        sel = todo & ok; base[sel] = src[sel]; todo &= ~sel
+    Q = np.zeros_like(A); Q[q] = A[q]
+    bI = Image.fromarray(base.clip(0, 255).astype(np.uint8), "RGBA")
+    qI, qx, qy = crop(Q, l[5], l[6])
+    ns, pos = put(gen, n, [bI, qI])
+    L[i] = ["a", pos[0][0], pos[0][1], bI.width, bI.height, l[5], l[6], {"zk": 1}, None]
+    L.insert(i + 1, ["a", pos[1][0], pos[1][1], qI.width, qI.height, qx, qy, {}, None])
+    return {n: ns}
+
+
+def fingertip(gen, n):
+    l = [x for x in gen[str(n)]["L"] if x[0] != "c"][0]
+    a = sprite(n, l)[..., 3] > 128
+    ys, xs = np.where(a)
+    k = np.argmax(ys - xs)
+    return [float(l[5] + xs[k]), float(l[6] + ys[k])]
+
+
+def part_px(gen, n, color):
+    """Centre and width of the pixels of one colour on a page (for picking a sub-part to zoom into)."""
+    l = [x for x in gen[str(n)]["L"] if x[0] != "c"][0]
+    A = sprite(n, l)
+    m = (A[..., 3] > 150) & color(A)
+    lab, k = ndimage.label(m)
+    sz = ndimage.sum(m, lab, range(1, k + 1))
+    best = None
+    for j, o in enumerate(ndimage.find_objects(lab)):
+        if sz[j] < 200:
+            continue
+        cx = (o[1].start + o[1].stop) / 2
+        if best is None or cx < best[0]:
+            best = (cx, (o[0].start + o[0].stop) / 2, o[1].stop - o[1].start)
+    return [float(l[5] + best[0]), float(l[6] + best[1])], best[2]
+
+
+def zooms(gen):
+    """Page turns that zoom into part of the previous picture (forward only)."""
+    main = lambda n: [x for x in gen[str(n)]["L"] if x[0] != "c"]
+    yellow = lambda A: (A[..., 0] > 190) & (A[..., 1] > 140) & (A[..., 2] < 120)
+    Z = {}
+    Z[7] = dict(p=fingertip(gen, 6), q=[546.5, 400.0], s=7.0)
+    m7 = main(7)[0]; m8 = main(8)[0]
+    Z[8] = dict(p=center(m7), q=center(m8), s=round(m8[3] / m7[3], 2))
+    yp, yw = part_px(gen, 8, yellow); m9 = main(9)[0]
+    Z[9] = dict(p=yp, q=center(m9), s=round(m9[3] / yw, 2))
+    m10 = main(10)[0]
+    Z[10] = dict(p=center(m9), q=center(m10), s=round(m10[3] / m9[3], 2))
+    pr19 = min(main(19), key=lambda l: l[3]); m20 = main(20)[0]
+    Z[20] = dict(p=center(pr19), q=center(m20), s=round(m20[3] / pr19[3], 2))
+    m21 = max(main(21), key=lambda l: l[3] * l[4])
+    Z[21] = dict(p=center(m20), q=center(m21), s=round(m21[3] / m20[3], 2))
+    m93 = main(93)[0]; m94 = main(94)[0]
+    Z[94] = dict(p=center(m93), q=center(m94), s=round(m94[3] / m93[3], 2))
+    for n, z in Z.items():
+        gen[str(n)]["zoom"] = {k: ([round(v, 1) for v in val] if isinstance(val, list) else val) for k, val in z.items()}
+        for l in gen[str(n)]["L"]:
+            if l[0] != "c" and n != 21:
+                l[7] = dict(l[7], zk=1)
+    print("zooms", {n: (z["s"]) for n, z in Z.items()})
+
+
 def apply():
     p, s, m, gen = load()
     sheets = {}
     sheets.update(vol1_box(gen))
+    sheets.update(split_quarks(gen, 21))
+    zooms(gen)
     out = s[:m.start(1)] + json.dumps(gen, separators=(",", ":"), default=int) + s[m.end(1):]
     for n, ns in sheets.items():
         ns.save(os.path.join(OUT, "anim", f"g{n:03d}.webp"), lossless=True)
