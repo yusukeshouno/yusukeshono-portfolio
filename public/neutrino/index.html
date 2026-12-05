@@ -422,7 +422,7 @@ function genScene(n,keepMap){
       if(small&&k==="s")an(el,[{opacity:1},{opacity:.55}],{delay:d+900,duration:1200+(i*397%900),direction:"alternate",iterations:Infinity,easing:"ease-in-out"}).currentTime=0}
   });
   const ci=L.findIndex(l=>l[0]==="c");
-  if(ci>=0&&els[ci])an(els[ci],[{opacity:0,transform:"translateY(25%)"},{opacity:1,transform:"none"}],{delay:250,duration:700,easing:"ease-out"});
+  if(ci>=0&&els[ci])an(els[ci],[{opacity:0},{opacity:1}],{delay:250,duration:900,easing:"ease-out"});
   genEls=els;
 }
 function stopScene(keep){

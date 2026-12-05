@@ -71,6 +71,10 @@ def segment(img):
     if cap:
         x0, y0, x1, y1 = cap
         art[y0:y1, x0:x1] = False
+    return bg, cap, art
+
+
+def components(img, art):
     lab, k = ndimage.label(ndimage.binary_dilation(art, iterations=3))
     it = 3
     while k > 70:  # very busy page: merge nearby bits
@@ -89,8 +93,42 @@ def segment(img):
         rgba = np.zeros((y1 - y0, x1 - x0, 4), np.uint8)
         rgba[..., :3] = img[y0:y1, x0:x1]
         rgba[..., 3] = mm * 255
-        parts.append(dict(x=int(x0), y=int(y0), w=int(x1 - x0), h=int(y1 - y0), rgba=rgba, mask=mm))
-    return bg, cap, parts
+        core = (art[y0:y1, x0:x1] & mm)
+        parts.append(dict(x=int(x0), y=int(y0), w=int(x1 - x0), h=int(y1 - y0), rgba=rgba, mask=mm, core=core))
+    return parts
+
+
+def find_motifs(prev_parts, img, art):
+    """Find previous-page parts that appear again (same drawing, same or new place) on this page.
+    Returns list of (prev index, x, y) and the art mask with those pixels removed."""
+    from scipy.signal import fftconvolve
+    rem = art.copy()
+    found = []
+    order = sorted(range(len(prev_parts)), key=lambda j: -prev_parts[j]["mask"].sum())
+    a = img.astype(int)
+    for j in order:
+        q = prev_parts[j]
+        m = q["core"]
+        area = int(m.sum())
+        if area < 12 or q["h"] > W or q["w"] > W:
+            continue
+        corr = fftconvolve(rem.astype(np.float32), m[::-1, ::-1].astype(np.float32), mode="valid")
+        ys, xs = np.where(corr >= .97 * area - .5)
+        if not len(ys):
+            continue
+        order2 = np.argsort(np.abs(ys - q["y"]) + np.abs(xs - q["x"]))
+        for t in order2[:40]:
+            y, x = int(ys[t]), int(xs[t])
+            if abs(y - q["y"]) + abs(x - q["x"]) > 500:
+                break
+            sub = a[y:y + q["h"], x:x + q["w"]][m]
+            if np.abs(sub - q["rgba"][..., :3][m].astype(int)).mean() < 30:
+                found.append((j, x, y))
+                region = np.zeros_like(rem)
+                region[y:y + q["h"], x:x + q["w"]] = m
+                rem &= ~ndimage.binary_dilation(region, iterations=2)
+                break
+    return found, rem
 
 
 def classify(p):
@@ -178,8 +216,16 @@ def build_pages(pdf):
         if n in static:
             prev = None
             continue
-        bg, cap, parts = segment(arr)
-        keys = match(prev["parts"], parts) if prev and vol_of[n] == vol_of[n - 1] else [None] * len(parts)
+        bg, cap, art = segment(arr)
+        kept, keys = [], []
+        if prev and vol_of[n] == vol_of[n - 1]:
+            found, art = find_motifs(prev["parts"], arr, art)
+            for j, x, y in sorted(found, key=lambda f: f[0]):
+                q = dict(prev["parts"][j]); q["x"], q["y"] = x, y
+                kept.append(q); keys.append(j)
+        new = components(arr, art)
+        parts = kept + new
+        keys = keys + [None] * len(new)
         imgs = [Image.fromarray(p["rgba"], "RGBA") for p in parts]
         capimg = None
         if cap:
@@ -196,8 +242,8 @@ def build_pages(pdf):
             k, meta = classify(p)
             if key is not None:
                 q = prev["parts"][key]
-                if (q["x"], q["y"]) != (p["x"], p["y"]):
-                    meta["tr"] = 900
+                if abs(q["x"] - p["x"]) + abs(q["y"] - p["y"]) > 2:
+                    meta["tr"] = 1100
             L.append([k, px, py, p["w"], p["h"], p["x"], p["y"], meta, prev["idx"][key] if key is not None else None])
         if capimg:
             px, py = pos[-1]
