@@ -121,13 +121,21 @@ def find_motifs(prev_parts, img, art):
             y, x = int(ys[t]), int(xs[t])
             if abs(y - q["y"]) + abs(x - q["x"]) > 500:
                 break
-            sub = a[y:y + q["h"], x:x + q["w"]][m]
-            if np.abs(sub - q["rgba"][..., :3][m].astype(int)).mean() < 30:
-                found.append((j, x, y))
-                region = np.zeros_like(rem)
-                region[y:y + q["h"], x:x + q["w"]] = m
-                rem &= ~ndimage.binary_dilation(region, iterations=2)
-                break
+            win = a[y:y + q["h"], x:x + q["w"]]
+            diff = np.abs(win - q["rgba"][..., :3].astype(int)).sum(2)
+            inner = ndimage.binary_erosion(m, iterations=2)
+            if not inner.any():
+                inner = m
+            if (diff[inner] > 45).mean() > .01:
+                continue
+            found.append((j, x, y))
+            # claim only what really is the old drawing; anything new inside it stays to be drawn on top
+            newstuff = art[y:y + q["h"], x:x + q["w"]] & ((q["rgba"][..., 3] == 0) | (diff > 45))
+            claim = ndimage.binary_dilation(m, iterations=2) & ~ndimage.binary_dilation(newstuff, iterations=1)
+            region = np.zeros_like(rem)
+            region[y:y + q["h"], x:x + q["w"]] = claim
+            rem &= ~region
+            break
     return found, rem
 
 
