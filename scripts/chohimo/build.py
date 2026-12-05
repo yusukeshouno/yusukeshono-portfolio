@@ -353,5 +353,8 @@ def build_html():
 if __name__ == "__main__":
     if sys.argv[1:] and sys.argv[1] != "--html":
         build_pages(sys.argv[1])
+        sys.path.insert(0, HERE)
+        import scenes
+        scenes.apply()
     build_text()
     build_html()
