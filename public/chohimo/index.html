@@ -190,8 +190,9 @@ footer a{color:#ff9d8c}
   </div>
 </div>
 
-<script>const ASSET_V="812cd28e04";</script>
-<script src="anim/gen.js?v=812cd28e04"></script>
+<script>const ASSET_V="1a71329aa4";</script>
+<script src="anim/gen.js?v=1a71329aa4"></script>
+<script src="anim/txt.js?v=1a71329aa4"></script>
 <script>
 const TOTAL=241;
 // 言語：英語版（/neutrino/en/）は <html lang="en"> と anim/en.js（TXT・EN）を読み込む
@@ -227,7 +228,7 @@ const src=n=>`img/p${pad(n)}.webp`;
 // 文字はSVGテキストで描く（anim/txt.js）。静止ページは文字を消した背景（img/t/）を使う
 const hasTXT=n=>typeof TXT!=="undefined"&&TXT[n];
 const bsrc=n=>hasTXT(n)&&!TXT[n].cap?`img/t/p${pad(n)}.webp`:src(n);
-const CAPGLYPH=new Set([163,167,174]);
+const CAPGLYPH=new Set([]);
 const isCapLayer=(n,l)=>hasTXT(n)&&(l[0]==="c"||(CAPGLYPH.has(n)&&l[0]==="s"&&l[6]>=740));
 const txtEl=document.getElementById("txt");
 function drawText(n){

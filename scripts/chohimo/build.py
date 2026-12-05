@@ -272,6 +272,31 @@ def build_pages(pdf):
                   quality=88, title="ちょうひもりろんの えほん 全15巻")
 
 
+# ---------------------------------------------------------------- live text
+def build_text():
+    """Write anim/txt.js (text drawn by the browser) and img/t/ (static pages with the printed text removed).
+    layout.json = per-line font size/position/weight fitted in a browser (see scripts/neutrino-en/layout.html method)."""
+    from PIL import ImageDraw
+    lay = json.load(open(os.path.join(HERE, "layout.json")))
+    lines = json.load(open(os.path.join(HERE, "lines.json")))
+    gen = json.loads(re.search(r"const GEN=(\{.*\});", open(os.path.join(OUT, "anim", "gen.js")).read()).group(1))
+    txt = {}
+    for n, v in lay.items():
+        txt[n] = {"c": v["col"], **({"cap": 1} if n in gen else {}),
+                  "i": [[i["t"], i["x"], i["y"], i["s"], i["w"], i["tl"]] for i in v["items"]]}
+    with open(os.path.join(OUT, "anim", "txt.js"), "w") as fh:
+        fh.write("const TXT=" + json.dumps(txt, ensure_ascii=False, separators=(",", ":")) + ";\n")
+    os.makedirs(os.path.join(OUT, "img", "t"), exist_ok=True)
+    for n, v in lines.items():
+        if n in gen:
+            continue
+        im = Image.open(os.path.join(OUT, "img", f"p{int(n):03d}.webp")).convert("RGB")
+        d = ImageDraw.Draw(im)
+        for l in v["lines"]:
+            d.rectangle((l["x0"] - 6, l["y0"] - 6, l["x1"] + 6, l["y1"] + 6), fill=v["bg"])
+        im.save(os.path.join(OUT, "img", "t", f"p{int(n):03d}.webp"), quality=92, method=6)
+
+
 # ---------------------------------------------------------------- reader page
 def build_html():
     s = open(os.path.join(ROOT, "neutrino", "index.html")).read()
@@ -307,7 +332,8 @@ def build_html():
     sub(r'<div class="btns"><a class="btn primary" href="pdf/neutrino-all.pdf" download>.*?</div>',
         f'<div class="btns"><a class="btn primary" href="pdf/chohimo-all.pdf" download>全15巻をPDFでダウンロード（{allmb}MB）</a></div>')
     sub(r"<footer>\s*<div class=\"wrap\">.*?</div>", f'<footer>\n  <div class="wrap">{title}</div>', re.S)
-    sub(r'<script src="anim/txt.js\?v=[^"]*"></script>\n', "")
+    sub(r'anim/txt.js\?v=[0-9a-z]*', f"anim/txt.js?v={ver}")
+    sub(r"const CAPGLYPH=new Set\(\[[^\]]*\]\);", "const CAPGLYPH=new Set([]);")
     sub(r'const ASSET_V="[^"]*";', f'const ASSET_V="{ver}";')
     sub(r'anim/gen.js\?v=[0-9a-z]*', f"anim/gen.js?v={ver}")
     sub(r"const TOTAL=\d+;", f"const TOTAL={TOTAL};")
@@ -327,4 +353,5 @@ def build_html():
 if __name__ == "__main__":
     if sys.argv[1:] and sys.argv[1] != "--html":
         build_pages(sys.argv[1])
+    build_text()
     build_html()
