@@ -8,6 +8,9 @@ export default function (eleventyConfig) {
   // Standalone picture book site (public/neutrino → _site/neutrino)
   eleventyConfig.addPassthroughCopy({ "public/neutrino": "neutrino" });
 
+  // ちょうひもりろんの えほん (public/chohimo → _site/chohimo)
+  eleventyConfig.addPassthroughCopy({ "public/chohimo": "chohimo" });
+
   // Date formatting filter
   eleventyConfig.addFilter("dateFormat", (date) => {
     return new Date(date).toLocaleDateString("en-US", {
